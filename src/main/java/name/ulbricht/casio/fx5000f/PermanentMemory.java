@@ -10,8 +10,10 @@ import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
 import name.ulbricht.casio.fx5000f.engine.AngleUnit;
+import name.ulbricht.casio.fx5000f.engine.CalculationMode;
 import name.ulbricht.casio.fx5000f.engine.DisplayFormat;
 import name.ulbricht.casio.fx5000f.engine.Memory;
+import name.ulbricht.casio.fx5000f.engine.Radix;
 import name.ulbricht.casio.fx5000f.engine.Step;
 import name.ulbricht.casio.fx5000f.engine.StepCodec;
 
@@ -27,6 +29,8 @@ final class PermanentMemory {
     private static final String ANSWER = "answer";
     private static final String VARIABLES = "variables";
     private static final String FORMULA = "P";
+    private static final String MODE = "mode";
+    private static final String RADIX = "radix";
 
     private final Preferences preferences;
 
@@ -77,12 +81,17 @@ final class PermanentMemory {
         if (formulas.stream().mapToInt(List::size).sum() > Memory.FORMULA_STEPS) {
             formulas.replaceAll(_ -> List.of());
         }
-        return new Memory(angleUnit, format, constants, number(ANSWER, cleared.answer()), variables, formulas);
+        final var mode = parse(() -> CalculationMode.valueOf(this.preferences.get(MODE, "")), cleared.mode());
+        final var radix = parse(() -> Radix.valueOf(this.preferences.get(RADIX, "")), cleared.radix());
+        return new Memory(angleUnit, format, mode, radix, constants, number(ANSWER, cleared.answer()), variables,
+                formulas);
     }
 
     /// Writes the memory.
     void save(final Memory memory) {
         this.preferences.put(ANGLE_UNIT, memory.angleUnit().name());
+        this.preferences.put(MODE, memory.mode().name());
+        this.preferences.put(RADIX, memory.radix().name());
         this.preferences.put(FORMAT, memory.format().mode().name());
         this.preferences.putInt(DIGITS, memory.format().digits());
         for (var i = 0; i < Memory.CONSTANTS; i++) {

@@ -20,7 +20,14 @@ final class Keys {
             Map.entry(")", Key.CLOSE), Map.entry("xⁿ", Key.POWER), Map.entry("ˣ√", Key.ROOT),
             Map.entry("DEL", Key.DEL), Map.entry("AC", Key.AC), Map.entry("×", Key.TIMES),
             Map.entry("÷", Key.DIVIDE), Map.entry("+", Key.PLUS), Map.entry("-", Key.MINUS),
-            Map.entry("EXP", Key.EXP), Map.entry("FMLA", Key.FMLA), Map.entry("EXE", Key.EXE));
+            Map.entry("EXP", Key.EXP), Map.entry("FMLA", Key.FMLA), Map.entry("EXE", Key.EXE),
+            // labels of the Base-n, SD and LR modes
+            Map.entry("Bin", Key.LOG), Map.entry("Oct", Key.LN), Map.entry("Dec", Key.SQRT),
+            Map.entry("Hex", Key.SQUARE), Map.entry("Neg", Key.NEGATE), Map.entry("Not", Key.ENG),
+            Map.entry("and", Key.POWER),
+            Map.entry("or", Key.ROOT), Map.entry("DT", Key.ROOT), Map.entry("Cl", Key.POWER),
+            Map.entry("A", Key.RECIPROCAL), Map.entry("B", Key.DMS), Map.entry("C", Key.HYP), Map.entry("D", Key.SIN),
+            Map.entry("E", Key.COS), Map.entry("F", Key.TAN));
 
     private Keys() {
     }

@@ -37,6 +37,12 @@ final class Evaluator {
 
         /// Returns the value of a variable.
         BigDecimal variable(String name);
+
+        /// Returns a statistical value such as the mean `x̄`.
+        BigDecimal statistic(Token token);
+
+        /// Returns the estimated value `x̂` or `ŷ` for a given value.
+        BigDecimal estimate(Token token, BigDecimal value);
     }
 
     /// The result of a calculation.
@@ -223,9 +229,15 @@ final class Evaluator {
                     if (expectOperand) {
                         throw new CalculationException(ErrorType.SYNTAX, position);
                     }
+                    if (lexeme.token() == Token.ESTIMATE_X || lexeme.token() == Token.ESTIMATE_Y) {
+                        // estimates take the value of functions before them (ln 80 ŷ is ŷ of ln 80)
+                        reduce(FUNCTION, position);
+                    }
                     final var x = this.values.pop();
                     this.values.push(calculate(position, () -> lexeme.kind() == Kind.POWER
                             ? Functions.integerPower(x, lexeme.value().intValueExact())
+                            : lexeme.token() == Token.ESTIMATE_X || lexeme.token() == Token.ESTIMATE_Y
+                            ? this.context.estimate(lexeme.token(), x)
                             : Functions.unary(lexeme.token(), x, this.context.angleUnit())));
                 }
                 case CLOSE -> {
@@ -359,7 +371,16 @@ final class Evaluator {
                         case ANS -> context.answer();
                         case RANDOM -> context.random();
                         case CONSTANT_MEMORY -> context.constant(memoryIndex(steps, ++i, to));
-                        default -> token.constant();
+                        default -> {
+                            if (token.constant() != null) {
+                                yield token.constant();
+                            }
+                            try {
+                                yield context.statistic(token);
+                            } catch (final ArithmeticException e) {
+                                throw new CalculationException(ErrorType.MATH, i);
+                            }
+                        }
                     };
                     lexemes.add(new Lexeme(Kind.OPERAND, token, value, start));
                     i++;

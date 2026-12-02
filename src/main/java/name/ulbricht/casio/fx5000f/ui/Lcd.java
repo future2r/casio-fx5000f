@@ -61,14 +61,18 @@ final class Lcd {
     private static final Map<Indicator, Double> INDICATOR_X = Map.ofEntries(
             Map.entry(Indicator.SHIFT, 30.0), Map.entry(Indicator.ALPHA, 62.0), Map.entry(Indicator.MODE, 94.0),
             Map.entry(Indicator.POWER, 140.0), Map.entry(Indicator.HYP, 190.0), Map.entry(Indicator.DISP, 370.0),
-            Map.entry(Indicator.WRT, 250.0), Map.entry(Indicator.PCL, 250.0),
-            Map.entry(Indicator.FIX, 640.0), Map.entry(Indicator.SCI, 692.0), Map.entry(Indicator.DEGREES, 760.0),
-            Map.entry(Indicator.RADIANS, 760.0), Map.entry(Indicator.GRADS, 760.0));
+            Map.entry(Indicator.WRT, 250.0), Map.entry(Indicator.PCL, 250.0), Map.entry(Indicator.LR, 440.0),
+            Map.entry(Indicator.SD, 490.0), Map.entry(Indicator.FIX, 640.0), Map.entry(Indicator.SCI, 692.0),
+            Map.entry(Indicator.DEGREES, 760.0), Map.entry(Indicator.RADIANS, 760.0),
+            Map.entry(Indicator.GRADS, 760.0), Map.entry(Indicator.BINARY, 764.0), Map.entry(Indicator.OCTAL, 764.0),
+            Map.entry(Indicator.DECIMAL, 764.0), Map.entry(Indicator.HEXADECIMAL, 764.0));
 
-    /// Segments a to g of the digits 0 to 9.
-    private static final String[] SEGMENTS = {
-        "abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg",
-    };
+    /// Segments a to g of the digits 0 to 9 and the hexadecimal digits A to F.
+    private static final Map<Character, String> SEGMENTS = Map.ofEntries(
+            Map.entry('0', "abcdef"), Map.entry('1', "bc"), Map.entry('2', "abdeg"), Map.entry('3', "abcdg"),
+            Map.entry('4', "bcfg"), Map.entry('5', "acdfg"), Map.entry('6', "acdefg"), Map.entry('7', "abc"),
+            Map.entry('8', "abcdefg"), Map.entry('9', "abcdfg"), Map.entry('A', "abcefg"), Map.entry('b', "cdefg"),
+            Map.entry('C', "adef"), Map.entry('d', "bcdeg"), Map.entry('E', "adefg"), Map.entry('F', "aefg"));
 
     /// The index of the first character shown on the upper line.
     private int offset;
@@ -189,12 +193,12 @@ final class Lcd {
             drawSegments(g, "g", SIGN_X, LOWER_Y, DIGIT_WIDTH * 0.8, DIGIT_HEIGHT);
             text = text.substring(1);
         }
-        final var digits = (int) text.chars().filter(Character::isDigit).count();
+        final var digits = (int) text.chars().filter(c -> SEGMENTS.containsKey((char) c)).count();
         var position = POSITIONS - digits - 1;
         for (final var c : text.toCharArray()) {
-            if (Character.isDigit(c)) {
+            if (SEGMENTS.containsKey(c)) {
                 position++;
-                drawSegments(g, SEGMENTS[c - '0'], digitX(position), LOWER_Y, DIGIT_WIDTH, DIGIT_HEIGHT);
+                drawSegments(g, SEGMENTS.get(c), digitX(position), LOWER_Y, DIGIT_WIDTH, DIGIT_HEIGHT);
             } else if (c == '.') {
                 g.fillRect(digitX(position) + DIGIT_WIDTH + 4, LOWER_Y + DIGIT_HEIGHT - 9, 9, 9);
             } else {
@@ -218,7 +222,7 @@ final class Lcd {
             digits = digits.substring(1);
         }
         for (var i = 0; i < digits.length(); i++) {
-            drawSegments(g, SEGMENTS[digits.charAt(i) - '0'], EXPONENT_X + 24 + i * EXPONENT_PITCH, LOWER_Y,
+            drawSegments(g, SEGMENTS.get(digits.charAt(i)), EXPONENT_X + 24 + i * EXPONENT_PITCH, LOWER_Y,
                     EXPONENT_WIDTH, EXPONENT_HEIGHT);
         }
     }

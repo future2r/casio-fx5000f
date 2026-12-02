@@ -10,9 +10,11 @@ import java.util.Map;
 import java.util.prefs.Preferences;
 
 import name.ulbricht.casio.fx5000f.engine.AngleUnit;
+import name.ulbricht.casio.fx5000f.engine.CalculationMode;
 import name.ulbricht.casio.fx5000f.engine.DisplayFormat;
 import name.ulbricht.casio.fx5000f.engine.Letter;
 import name.ulbricht.casio.fx5000f.engine.Memory;
+import name.ulbricht.casio.fx5000f.engine.Radix;
 import name.ulbricht.casio.fx5000f.engine.Token;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -40,7 +42,8 @@ class PermanentMemoryTest {
         formulas.set(0, List.of(new Letter("M"), Token.EQUALS, Token.OPEN, new Letter("A"), Token.PLUS,
                 new Letter("B"), new Letter("ʀ"), Token.CLOSE, Token.DIVIDE, Token.digit(2)));
         formulas.set(11, List.of(new Letter("E"), Token.EQUALS, Token.EXP, Token.index(1), Token.PERMEABILITY));
-        final var memory = new Memory(AngleUnit.GRADS, new DisplayFormat(DisplayFormat.Mode.SCI, 10), constants,
+        final var memory = new Memory(AngleUnit.GRADS, new DisplayFormat(DisplayFormat.Mode.SCI, 10),
+                CalculationMode.LR, Radix.OCTAL, constants,
                 new BigDecimal("3.14159265359"), Map.of("A", new BigDecimal("56"), "θ₁", new BigDecimal("-1E-7")),
                 formulas);
         new PermanentMemory().save(memory);

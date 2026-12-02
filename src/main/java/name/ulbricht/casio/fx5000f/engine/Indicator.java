@@ -17,6 +17,18 @@ public enum Indicator {
     WRT("WRT"),
     /// The PCL mode for deleting user formulas.
     PCL("PCL"),
+    /// The SD mode for standard deviation.
+    SD("SD"),
+    /// The LR mode for regression.
+    LR("LR"),
+    /// Base-n mode, binary.
+    BINARY("b"),
+    /// Base-n mode, octal.
+    OCTAL("o"),
+    /// Base-n mode, decimal.
+    DECIMAL("d"),
+    /// Base-n mode, hexadecimal.
+    HEXADECIMAL("h"),
     /// The calculation stopped to show an intermediate result.
     DISP("Disp"),
     /// A number of decimal places is specified.

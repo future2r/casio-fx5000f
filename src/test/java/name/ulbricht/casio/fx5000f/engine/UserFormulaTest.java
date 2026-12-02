@@ -151,7 +151,8 @@ class UserFormulaTest extends CalculatorTestSupport {
         formulas.set(3, Collections.nCopies(p3, Token.DIGIT_2));
         formulas.set(5, Collections.nCopies(p5, Token.DIGIT_3));
         final var memory = calculator().memory();
-        calculator().restore(new Memory(memory.angleUnit(), memory.format(), memory.constants(), memory.answer(),
+        calculator().restore(new Memory(memory.angleUnit(), memory.format(), memory.mode(), memory.radix(),
+                memory.constants(), memory.answer(),
                 memory.variables(), formulas));
     }
 }

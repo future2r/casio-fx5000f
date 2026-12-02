@@ -31,8 +31,13 @@ final class ProgramParser {
     /// digits, not the tokens whose text is ambiguous, and no constants (written in braces).
     private static boolean allowed(final Token token) {
         return switch (token) {
-            case EXP, DMS, UNIT_DEGREES, CONSTANT_MEMORY, NEGATE, SUPERSCRIPT_2 -> false;
-            default -> token.constant() == null && token.kind() != Token.Kind.COMMAND;
+            case EXP, DMS, UNIT_DEGREES, CONSTANT_MEMORY, NEGATE, SUPERSCRIPT_2, MEAN_X, POPULATION_DEVIATION_X,
+                 SAMPLE_DEVIATION_X, MEAN_Y, POPULATION_DEVIATION_Y, SAMPLE_DEVIATION_Y, REGRESSION_A, REGRESSION_B,
+                 CORRELATION, ESTIMATE_X, ESTIMATE_Y -> false;
+            default -> token.constant() == null && switch (token.kind()) {
+                case COMMAND, DATA, HEX_DIGIT, RADIX, BASE_N -> false;
+                default -> true;
+            };
         };
     }
 

@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 
+import name.ulbricht.casio.fx5000f.math.DecimalMath;
 import name.ulbricht.casio.fx5000f.math.Precision;
 
 /// The calculator in the RUN and COMP modes: takes key presses and keeps what the display shows.
@@ -138,8 +139,25 @@ public final class Calculator {
 
     private AngleUnit angleUnit = AngleUnit.DEGREES;
     private DisplayFormat format = DisplayFormat.NORM;
+    private CalculationMode calculation = CalculationMode.COMP;
+    private Radix radix = Radix.DECIMAL;
+
+    private final Statistics statistics = new Statistics(this.constants);
+
+    /// The last datum entered with `DT`: x, y and frequency; `null` if there is none.
+    private BigDecimal[] lastDatum;
 
     private final Evaluator.Context context = new Evaluator.Context() {
+        @Override
+        public BigDecimal statistic(final Token token) {
+            return Calculator.this.statistics.value(token);
+        }
+
+        @Override
+        public BigDecimal estimate(final Token token, final BigDecimal value) {
+            return Calculator.this.statistics.estimate(token, value);
+        }
+
         @Override
         public BigDecimal answer() {
             return Calculator.this.answer;
@@ -369,8 +387,144 @@ public final class Calculator {
         }
     }
 
+    /// Handles the keys with a special meaning in the Base-n mode: number systems, hexadecimal digits
+    /// and logical operations; scientific functions are not available.
+    ///
+    /// @return `true` if the key was handled
+    private boolean baseNKey(final Key key, final boolean shifted) {
+        final Token token = switch (key) {
+            case LOG -> shifted ? Token.BINARY_VALUE : Token.BIN;
+            case LN -> shifted ? Token.OCTAL_VALUE : Token.OCT;
+            case SQRT -> shifted ? Token.DECIMAL_VALUE : Token.DEC;
+            case SQUARE -> shifted ? Token.HEXADECIMAL_VALUE : Token.HEX;
+            case RECIPROCAL -> Token.HEX_A;
+            case DMS -> Token.HEX_B;
+            case HYP -> Token.HEX_C;
+            case SIN -> Token.HEX_D;
+            case COS -> Token.HEX_E;
+            case TAN -> Token.HEX_F;
+            case NEGATE -> shifted ? null : Token.NEG;
+            case ENG -> shifted ? Token.XOR : Token.NOT;
+            case POWER -> shifted ? null : Token.AND;
+            case ROOT -> shifted ? null : Token.OR;
+            case POINT, EXP, DIGIT_0 -> null;
+            default -> Token.SPACE;
+        };
+        if (token == Token.SPACE || (key == Key.DIGIT_0 && !shifted)) {
+            // the key works as in the COMP mode
+            return false;
+        }
+        if (token != null) {
+            enter(token);
+        }
+        return true;
+    }
+
+    /// Handles the keys with a special meaning in the SD and LR modes: data input and the statistical
+    /// values.
+    ///
+    /// @return `true` if the key was handled
+    private boolean statisticsKey(final Key key, final boolean shifted) {
+        if (shifted) {
+            final Token token = switch (key) {
+                case DIGIT_1 -> Token.MEAN_X;
+                case DIGIT_2 -> Token.POPULATION_DEVIATION_X;
+                case DIGIT_3 -> Token.SAMPLE_DEVIATION_X;
+                case DIGIT_4 -> Token.MEAN_Y;
+                case DIGIT_5 -> Token.POPULATION_DEVIATION_Y;
+                case DIGIT_6 -> Token.SAMPLE_DEVIATION_Y;
+                case DIGIT_7 -> Token.REGRESSION_A;
+                case DIGIT_8 -> Token.REGRESSION_B;
+                case DIGIT_9 -> Token.CORRELATION;
+                case TIMES -> Token.ESTIMATE_X;
+                case DIVIDE -> Token.ESTIMATE_Y;
+                case OPEN -> Token.COMMA;
+                case CLOSE -> Token.SEMICOLON;
+                case AC -> Token.SCL;
+                default -> null;
+            };
+            if (token == null) {
+                return false;
+            }
+            enter(token);
+            return true;
+        }
+        switch (key) {
+            case ROOT -> datum(false);
+            case POWER -> datum(true);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// Enters the datum of the input line into the statistics with `DT`, or deletes it with `Cl`.
+    /// Without input, `DT` enters the last datum again and `Cl` deletes it.
+    private void datum(final boolean delete) {
+        if (this.state != State.INPUT && this.state != State.RESULT) {
+            return;
+        }
+        final var line = this.state == State.INPUT ? List.copyOf(this.input) : List.<Step>of();
+        try {
+            final BigDecimal[] datum;
+            if (line.isEmpty()) {
+                if (this.lastDatum == null) {
+                    return;
+                }
+                datum = this.lastDatum.clone();
+                if (!delete) {
+                    datum[2] = BigDecimal.ONE;
+                }
+            } else {
+                datum = parseDatum(line);
+            }
+            try {
+                this.statistics.add(datum[0], datum[1], delete ? datum[2].negate() : datum[2]);
+            } catch (final ArithmeticException e) {
+                throw new CalculationException(ErrorType.MATH, line.size());
+            }
+            this.lastDatum = delete ? null : datum;
+            this.displayed = datum[0];
+            this.lower = Formatter.format(datum[0], this.format);
+        } catch (final CalculationException e) {
+            fail(e, false);
+            return;
+        }
+        this.input.clear();
+        this.cursor = 0;
+        this.insert = false;
+        this.parts = null;
+        this.label = "";
+        this.state = State.RESULT;
+    }
+
+    /// Reads `x`, `x;n`, `x,y` or `x,y;n` from the input line.
+    private BigDecimal[] parseDatum(final List<Step> line) throws CalculationException {
+        final var comma = line.indexOf(Token.COMMA);
+        final var semicolon = line.indexOf(Token.SEMICOLON);
+        final var xEnd = comma >= 0 ? comma : semicolon >= 0 ? semicolon : line.size();
+        final var pair = this.calculation == CalculationMode.LR;
+        if (pair != (comma >= 0) || (semicolon >= 0 && semicolon < comma)) {
+            throw new CalculationException(ErrorType.SYNTAX, pair ? xEnd : comma);
+        }
+        final var yEnd = semicolon >= 0 ? semicolon : line.size();
+        final var x = Evaluator.evaluate(line, 0, xEnd, this.context).value();
+        final var y = pair ? Evaluator.evaluate(line, comma + 1, yEnd, this.context).value() : BigDecimal.ZERO;
+        final var frequency = semicolon >= 0
+                ? Evaluator.evaluate(line, semicolon + 1, line.size(), this.context).value() : BigDecimal.ONE;
+        return new BigDecimal[] {x, y, frequency};
+    }
+
     /// Handles a key in the input, prompt or result state.
     private void key(final Key key, final boolean shifted) {
+        if (this.calculation == CalculationMode.BASE_N && baseNKey(key, shifted)) {
+            return;
+        }
+        if ((this.calculation == CalculationMode.SD || this.calculation == CalculationMode.LR)
+                && statisticsKey(key, shifted)) {
+            return;
+        }
         final var digit = key.digit();
         if (digit >= 0) {
             if (this.superscript) {
@@ -524,9 +678,14 @@ public final class Calculator {
                     operation(Operation.PCL);
                     return;
                 }
-                case PLUS -> {
-                    // the COMP mode, the only calculation mode so far
+                case PLUS, MINUS, TIMES, DIVIDE -> {
                     if (this.operation == Operation.RUN) {
+                        this.calculation = switch (key) {
+                            case MINUS -> CalculationMode.BASE_N;
+                            case TIMES -> CalculationMode.SD;
+                            case DIVIDE -> CalculationMode.LR;
+                            default -> CalculationMode.COMP;
+                        };
                         clear();
                     }
                     return;
@@ -536,7 +695,9 @@ public final class Calculator {
                 }
             }
         }
-        if (this.state == State.PAUSED || this.state == State.ERROR || this.state == State.LIST) {
+        if (this.state == State.PAUSED || this.state == State.ERROR || this.state == State.LIST
+                || this.calculation == CalculationMode.BASE_N) {
+            // angle units and display formats cannot be specified in the Base-n mode
             return;
         }
         if (angles) {
@@ -574,7 +735,9 @@ public final class Calculator {
         if (this.state == State.RESULT) {
             this.input.clear();
             if (continues(step)) {
-                this.input.add(Formatter.literal(this.displayed));
+                this.input.add(this.calculation == CalculationMode.BASE_N
+                        ? new Literal(this.displayed, this.radix.format(this.displayed.longValue()))
+                        : Formatter.literal(this.displayed));
             }
             this.cursor = this.input.size();
             this.insert = false;
@@ -750,6 +913,10 @@ public final class Calculator {
     /// Handles `FMLA`: recalls the formula whose number was entered, or the next one; with `SHIFT`
     /// the previous one.
     private void formulaKey(final boolean shifted) {
+        if (this.calculation == CalculationMode.BASE_N) {
+            // formulas cannot be used in the Base-n mode
+            return;
+        }
         if (this.editing >= 0) {
             // in the WRT mode, FMLA inserts the formula recalled before
             if (this.formulaNumber > 0 && !shifted) {
@@ -921,6 +1088,8 @@ public final class Calculator {
         this.label = "";
         if (steps.get(from) instanceof final Token token && token.kind() == Token.Kind.COMMAND) {
             command(steps, token, from, to);
+        } else if (this.calculation == CalculationMode.BASE_N) {
+            baseN(steps, from, to);
         } else {
             final var result = Evaluator.evaluate(steps, from, to, this.context);
             if (result.memory() >= 0) {
@@ -936,7 +1105,51 @@ public final class Calculator {
             this.displayed = result.value();
         }
         this.engineeringExponent = null;
-        this.lower = Formatter.format(this.displayed, this.format);
+        this.lower = show(this.displayed, from);
+    }
+
+    /// Carries out a calculation of the Base-n mode, optionally stored in a constant memory.
+    private void baseN(final List<Step> steps, final int from, final int to) throws CalculationException {
+        var end = to;
+        var memory = -1;
+        if (to - from >= 3 && steps.get(to - 3) == Token.STORE && steps.get(to - 2) == Token.CONSTANT_MEMORY
+                && steps.get(to - 1) instanceof final Token digit && digit.kind() == Token.Kind.DIGIT) {
+            end = to - 3;
+            memory = digit.digit();
+        }
+        final var baseNContext = new BaseNEvaluator.Context() {
+            @Override
+            public BigDecimal answer() {
+                return Calculator.this.answer;
+            }
+
+            @Override
+            public BigDecimal constant(final int index) {
+                return Calculator.this.constants[index];
+            }
+        };
+        final var value = BigDecimal.valueOf(BaseNEvaluator.evaluate(steps, from, end, this.radix, baseNContext));
+        if (memory >= 0) {
+            this.constants[memory] = value;
+        } else {
+            this.answer = value;
+        }
+        this.displayed = value;
+    }
+
+    /// Formats a value for the lower display: in the Base-n mode in the standard number system.
+    ///
+    /// @param position the position of the calculation, for the error of a value that does not fit
+    private NumberDisplay show(final BigDecimal value, final int position) throws CalculationException {
+        if (this.calculation != CalculationMode.BASE_N) {
+            return Formatter.format(value, this.format);
+        }
+        final var text = DecimalMath.isInteger(value) && value.toBigInteger().bitLength() < Long.SIZE
+                ? this.radix.format(value.longValue()) : null;
+        if (text == null) {
+            throw new CalculationException(ErrorType.MATH, position);
+        }
+        return new NumberDisplay(text, "");
     }
 
     private void command(final List<Step> steps, final Token command, final int from, final int to)
@@ -963,6 +1176,11 @@ public final class Calculator {
                 this.answer = this.displayed;
             }
             case MCL -> Arrays.fill(this.constants, BigDecimal.ZERO);
+            case SCL -> this.statistics.clear();
+            case BIN -> this.radix = Radix.BINARY;
+            case OCT -> this.radix = Radix.OCTAL;
+            case DEC -> this.radix = Radix.DECIMAL;
+            case HEX -> this.radix = Radix.HEXADECIMAL;
             default -> throw new IllegalStateException(command.name());
         }
     }
@@ -1128,6 +1346,19 @@ public final class Calculator {
         if (this.mode || this.unit) {
             indicators.add(Indicator.MODE);
         }
+        switch (this.calculation) {
+            case BASE_N -> indicators.add(switch (this.radix) {
+                case BINARY -> Indicator.BINARY;
+                case OCTAL -> Indicator.OCTAL;
+                case DECIMAL -> Indicator.DECIMAL;
+                case HEXADECIMAL -> Indicator.HEXADECIMAL;
+            });
+            case SD -> indicators.add(Indicator.SD);
+            case LR -> indicators.add(Indicator.LR);
+            default -> {
+                // no indicator in the COMP mode
+            }
+        }
         if (this.alpha || this.alphaLock) {
             indicators.add(Indicator.ALPHA);
         }
@@ -1154,11 +1385,13 @@ public final class Calculator {
                 // no indicator
             }
         }
-        indicators.add(switch (this.angleUnit) {
-            case DEGREES -> Indicator.DEGREES;
-            case RADIANS -> Indicator.RADIANS;
-            case GRADS -> Indicator.GRADS;
-        });
+        if (this.calculation != CalculationMode.BASE_N) {
+            indicators.add(switch (this.angleUnit) {
+                case DEGREES -> Indicator.DEGREES;
+                case RADIANS -> Indicator.RADIANS;
+                case GRADS -> Indicator.GRADS;
+            });
+        }
         return indicators;
     }
 
@@ -1177,8 +1410,8 @@ public final class Calculator {
         if (this.editing >= 0) {
             programs.set(this.editing, List.copyOf(this.input));
         }
-        return new Memory(this.angleUnit, this.format, List.of(this.constants), this.answer, this.variables,
-                programs);
+        return new Memory(this.angleUnit, this.format, this.calculation, this.radix, List.of(this.constants),
+                this.answer, this.variables, programs);
     }
 
     /// Restores what the calculator kept while switched off.
@@ -1187,6 +1420,8 @@ public final class Calculator {
     public void restore(final Memory memory) {
         this.angleUnit = memory.angleUnit();
         this.format = memory.format();
+        this.calculation = memory.mode();
+        this.radix = memory.radix();
         memory.constants().toArray(this.constants);
         this.answer = memory.answer();
         this.variables.clear();

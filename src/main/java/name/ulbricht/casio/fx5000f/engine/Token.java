@@ -189,6 +189,64 @@ public enum Token implements Step {
     /// manual's table shows 10).
     PERMEABILITY("μ₀", "1.25663706144E-6"),
 
+    /// Statistics: mean of the x-data; U+E002 is x with a bar in the dot matrix font.
+    MEAN_X("", Kind.OPERAND),
+    /// Statistics: population standard deviation of the x-data.
+    POPULATION_DEVIATION_X("xσₙ", Kind.OPERAND),
+    /// Statistics: sample standard deviation of the x-data.
+    SAMPLE_DEVIATION_X("xσₙ₋₁", Kind.OPERAND),
+    /// Statistics: mean of the y-data.
+    MEAN_Y("ȳ", Kind.OPERAND),
+    /// Statistics: population standard deviation of the y-data.
+    POPULATION_DEVIATION_Y("yσₙ", Kind.OPERAND),
+    /// Statistics: sample standard deviation of the y-data.
+    SAMPLE_DEVIATION_Y("yσₙ₋₁", Kind.OPERAND),
+    /// Statistics: constant term A of the regression formula.
+    REGRESSION_A("A", Kind.OPERAND),
+    /// Statistics: regression coefficient B.
+    REGRESSION_B("B", Kind.OPERAND),
+    /// Statistics: correlation coefficient r.
+    CORRELATION("r", Kind.OPERAND),
+    /// Statistics: estimated x for the preceding y; U+E003 is x with a hat in the dot matrix font.
+    ESTIMATE_X("", Kind.POSTFIX),
+    /// Statistics: estimated y for the preceding x.
+    ESTIMATE_Y("ŷ", Kind.POSTFIX),
+    /// Statistics: separates the x- and y-datum of a data pair.
+    COMMA(",", Kind.DATA),
+    /// Statistics: separates a datum from the number of times it occurs.
+    SEMICOLON(";", Kind.DATA),
+
+    /// Base-n: hexadecimal digit A.
+    HEX_A("A", Kind.HEX_DIGIT),
+    /// Base-n: hexadecimal digit B.
+    HEX_B("B", Kind.HEX_DIGIT),
+    /// Base-n: hexadecimal digit C.
+    HEX_C("C", Kind.HEX_DIGIT),
+    /// Base-n: hexadecimal digit D.
+    HEX_D("D", Kind.HEX_DIGIT),
+    /// Base-n: hexadecimal digit E.
+    HEX_E("E", Kind.HEX_DIGIT),
+    /// Base-n: hexadecimal digit F.
+    HEX_F("F", Kind.HEX_DIGIT),
+    /// Base-n: the following value is binary.
+    BINARY_VALUE("b", Kind.RADIX),
+    /// Base-n: the following value is octal.
+    OCTAL_VALUE("o", Kind.RADIX),
+    /// Base-n: the following value is decimal.
+    DECIMAL_VALUE("d", Kind.RADIX),
+    /// Base-n: the following value is hexadecimal.
+    HEXADECIMAL_VALUE("h", Kind.RADIX),
+    /// Base-n: negative value as two's complement.
+    NEG("Neg ", Kind.BASE_N),
+    /// Base-n: bitwise negation.
+    NOT("Not ", Kind.BASE_N),
+    /// Base-n: bitwise AND.
+    AND(" and ", Kind.BASE_N),
+    /// Base-n: bitwise OR.
+    OR(" or ", Kind.BASE_N),
+    /// Base-n: bitwise exclusive OR.
+    XOR(" xor ", Kind.BASE_N),
+
     /// Stores the result of the preceding calculation in the memory that follows.
     STORE("→", Kind.STORE),
 
@@ -213,6 +271,16 @@ public enum Token implements Step {
     NORM("Norm", Kind.COMMAND),
     /// Command: rounds the displayed value to the displayed digits.
     RND("Rnd", Kind.COMMAND),
+    /// Command: clears the statistical memories K1 to K6.
+    SCL("Scl", Kind.COMMAND),
+    /// Command, Base-n: binary number system.
+    BIN("Bin", Kind.COMMAND),
+    /// Command, Base-n: octal number system.
+    OCT("Oct", Kind.COMMAND),
+    /// Command, Base-n: decimal number system.
+    DEC("Dec", Kind.COMMAND),
+    /// Command, Base-n: hexadecimal number system.
+    HEX("Hex", Kind.COMMAND),
     /// Command: carries out the user formula whose memory name (0 to 9, A, B) follows.
     PROG("Prog ", Kind.COMMAND),
     /// Command: clears all constant memories.
@@ -244,6 +312,14 @@ public enum Token implements Step {
         EQUALS,
         /// A blank.
         SPACE,
+        /// Separator of statistical data.
+        DATA,
+        /// A hexadecimal digit A to F.
+        HEX_DIGIT,
+        /// The number system of the following value in the Base-n mode.
+        RADIX,
+        /// An operator of the Base-n mode.
+        BASE_N,
         /// The store arrow.
         STORE,
         /// Separator between calculations.

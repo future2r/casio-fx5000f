@@ -61,6 +61,11 @@ Features and controls: `README.md`.
 - Programs: the input line, a user formula (`Prog n`) and a built-in formula all run through
   `Calculator.start/resume`. Built-in parts prompt their listed inputs; other programs prompt every
   variable a statement reads that is not yet known (`:` keeps known values, `◢` and `⌟` clear them).
+- Base-n (`Radix`, `BaseNEvaluator`): whole numbers, 32-bit intermediate results, two's complement
+  of 10/30/32 bits for binary/octal/hexadecimal; hexadecimal B and D are shown as `b`/`d`.
+- Statistics (`Statistics`) keep their sums in K1–K6 like the original and round every operation to
+  12 digits. Regressions on `ln` data match the manual only to about 10⁻⁷ (the original's ln/eˣ differ
+  in the last digits); `StatisticsTest` checks those with a relative tolerance.
 - User formulas P0–PB share 675 steps (one step per key operation); they and the variables are part
   of `engine.Memory` and are stored by `PermanentMemory` with `StepCodec` (token names, `L:<letter>`).
 - The case, keys and LCD are drawn in JavaFX on one canvas (`ui.CalculatorView`); the photo is only a

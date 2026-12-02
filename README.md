@@ -98,15 +98,33 @@ formula recalled before) and store it with `MODE 1`. `Prog 0 EXE` executes P0. I
 values kept), `◢` (pause, values asked for again) or `⌟` (no pause). User formulas and the values of
 the variables are kept between runs.
 
+## Number systems (Base-n)
+
+`MODE −` selects the Base-n mode. `log`, `ln`, `√` and `x²` followed by `EXE` switch the standard number
+system to binary, octal, decimal or hexadecimal (`b`, `o`, `d`, `h` on the display) and convert the
+displayed value; with `SHIFT` they set the system of the next value only. The keys `x⁻¹`, `°'"`,
+`hyp`, `sin`, `cos` and `tan` enter the hexadecimal digits A to F. `(−)` is `Neg`, `ENG` is `Not`,
+`SHIFT ENG` is `xor`, `xⁿ` is `and` and `ˣ√` is `or`. Values are whole numbers; negative binary, octal
+and hexadecimal values are two's complements of 10, 30 and 32 bits.
+
+## Statistics (SD and LR)
+
+`MODE ×` selects standard deviation, `MODE ÷` regression. `SHIFT AC EXE` (Scl) clears the statistical
+memories. Data are entered with `DT` (the `ˣ√` key): `x DT`, in the LR mode `x SHIFT ( y DT`; `SHIFT )`
+adds a frequency (`20 SHIFT ) 6 DT`), `DT` alone repeats the last datum, `Cl` (the `xⁿ` key) deletes
+it or the datum typed before it. `SHIFT 1` to `SHIFT 9` give x̄, xσn, xσn-1, ȳ, yσn, yσn-1, A, B and r,
+`SHIFT ×` and `SHIFT ÷` the estimates x̂ and ŷ of the value before them. As on the original, the sums
+are kept in the constant memories K1 to K6 (Σx², Σx, n, Σy², Σy, Σxy). Logarithmic, exponential and
+power regression work by entering `ln x` and/or `ln y` as described in the owner's manual.
+
 ## Status
 
-Manual calculations in the COMP mode, the built-in formulas and user formulas work. Planned in this
-order:
+All functions of the fx-5000F are simulated:
 
-1. Decimal arithmetic, scientific functions and the COMP mode with memories and answer memory (done)
-2. Case, keyboard and LCD drawn in JavaFX; mouse and PC keyboard input; permanent memory (done)
-3. The 128 built-in formulas and the scientific constants (done)
-4. User formulas (WRT and PCL modes) (done)
+1. Decimal arithmetic, scientific functions and the COMP mode with memories and answer memory
+2. Case, keyboard and LCD drawn in JavaFX; mouse and PC keyboard input; permanent memory
+3. The 128 built-in formulas and the scientific constants
+4. User formulas (WRT and PCL modes)
 5. Base-n calculations, standard deviation (SD) and regression (LR)
 
 ## License
