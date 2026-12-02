@@ -22,9 +22,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 /// Renders the calculator in a few states into PNG files for visual checks:
-/// `mvnw test -Dtest=ScreenshotTest -Dshots=<dir>`.
-@EnabledIfSystemProperty(named = "shots", matches = ".+")
+/// `mvnw test -Dtest=ScreenshotTest -Dshots=<dir>`; and the picture at the top of the README:
+/// `mvnw test -Dtest=ScreenshotTest -Dscreenshot=docs/screenshot.png`.
 class ScreenshotTest {
+
+    /// The scene of the README: the result of the built-in formula 62, the Doppler effect.
+    private static final String README_SCENE = "DIGIT_6 DIGIT_2 FMLA DIGIT_5 DIGIT_2 DIGIT_2 EXE "
+            + "DIGIT_3 DIGIT_4 DIGIT_0 EXE DIGIT_8 EXE DIGIT_1 DIGIT_2 EXE";
 
     /// Key sequences in the notation of the engine tests: names of [Key] or numbers.
     private static final Map<String, String> SCENES = new LinkedHashMap<>();
@@ -56,32 +60,65 @@ class ScreenshotTest {
     }
 
     @Test
+    @EnabledIfSystemProperty(named = "shots", matches = ".+")
     void renderScenes() throws Exception {
         final var dir = Path.of(System.getProperty("shots"));
         Files.createDirectories(dir);
-        Platform.startup(() -> { });
+        onFxThread(() -> {
+            for (final var scene : SCENES.entrySet()) {
+                render(scene.getValue(), 603, 1089, dir.resolve(scene.getKey() + ".png"));
+            }
+        });
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "screenshot", matches = ".+")
+    void renderReadmeScreenshot() throws Exception {
+        final var file = Path.of(System.getProperty("screenshot"));
+        if (file.getParent() != null) {
+            Files.createDirectories(file.getParent());
+        }
+        onFxThread(() -> render(README_SCENE, 482, 870, file));
+    }
+
+    /// Something to do on the JavaFX application thread.
+    @FunctionalInterface
+    private interface FxTask {
+        void run() throws IOException;
+    }
+
+    private static void onFxThread(final FxTask task) throws Exception {
+        try {
+            Platform.startup(() -> { });
+        } catch (final IllegalStateException e) {
+            // the toolkit is already running
+        }
         final var done = new CompletableFuture<Void>();
         Platform.runLater(() -> {
             try {
-                for (final var scene : SCENES.entrySet()) {
-                    final var calculator = new Calculator(new Random(1));
-                    for (final var key : scene.getValue().split(" ")) {
-                        if (key.equals("OFF")) {
-                            calculator.switchPower(false);
-                        } else if (!key.isEmpty()) {
-                            calculator.press(Key.valueOf(key));
-                        }
-                    }
-                    final var view = new CalculatorView(calculator);
-                    write(view.render(603, 1089), dir.resolve(scene.getKey() + ".png"));
-                    view.dispose();
-                }
+                task.run();
                 done.complete(null);
             } catch (final IOException | RuntimeException e) {
                 done.completeExceptionally(e);
             }
         });
         done.get(60, TimeUnit.SECONDS);
+    }
+
+    /// Presses the keys of a scene on a new calculator and renders its view.
+    private static void render(final String keys, final double width, final double height, final Path file)
+            throws IOException {
+        final var calculator = new Calculator(new Random(1));
+        for (final var key : keys.split(" ")) {
+            if (key.equals("OFF")) {
+                calculator.switchPower(false);
+            } else if (!key.isEmpty()) {
+                calculator.press(Key.valueOf(key));
+            }
+        }
+        final var view = new CalculatorView(calculator);
+        write(view.render(width, height), file);
+        view.dispose();
     }
 
     private static void write(final Image image, final Path file) throws IOException {

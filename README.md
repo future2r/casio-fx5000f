@@ -2,6 +2,8 @@
 
 Simulation of the CASIO fx-5000F scientific formula calculator (1987) with Java 27 and JavaFX 27.
 
+![Casio fx-5000F: the built-in formula 62, the Doppler effect, with its result f = 528.3658537](docs/screenshot.png)
+
 The fx-5000F is an algebraic scientific calculator with a 10-digit mantissa and a two-digit exponent,
 128 built-in formulas from mathematics, physics, electronics and engineering, 675 steps of user formula
 memory and permanent memory. The simulation reproduces its behaviour as described in the owner's
@@ -39,6 +41,8 @@ Maven itself is provided by the Maven Wrapper.
 On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 Render the calculator in a few states as PNG: `./mvnw test -Dtest=ScreenshotTest -Dshots=<directory>`.
+The picture at the top of this file is generated the same way:
+`./mvnw test -Dtest=ScreenshotTest -Dscreenshot=docs/screenshot.png`.
 
 ## Controls
 
