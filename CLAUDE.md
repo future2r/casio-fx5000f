@@ -38,7 +38,15 @@ Features and controls: `README.md`.
 - This is a behavioural simulation, not a firmware emulation: behaviour, display texts, error messages,
   precedence and the 128 built-in formulas follow the joint fx-1000F/fx-5000F owner's manual in
   `Documentation/` (scanned manual, reference photo and feature notes; the directory is not committed).
-- Every worked example of the manual becomes a test: key sequence in, expected display out.
+- `Documentation/spec/*.md` are text transcriptions of the scanned manual (chapters 2–3.4, appendices A–C);
+  read them instead of the scans. Check doubtful digits against the scan (1÷3 shows `0.333333333`).
+- Every worked example of the manual becomes a test: key sequence in, expected display out
+  (`Keys` in src/test parses sequences like `SHIFT sin 0.5 EXE`).
+- Numbers: inputs 10 digits, internal values rounded to 12 significant digits after every operation
+  (`Precision.internal`), display rounded to 10 significant digits and then cut to 10 digit positions.
+  An operator after a result continues with the displayed value (`Formatter.literal`).
+- Evaluation (`Evaluator`) works with a numeric stack of 8 and an operation stack of 20 levels like the
+  original; errors point at the step that triggered the failing operation.
 - The case, keys and LCD are drawn in JavaFX; the photo is only a template and must never be shipped.
 - Settings and the permanent memory live in the preferences node `name/ulbricht/casio-fx5000f`;
   `InMemoryPreferencesFactory` (src/test) is set via `test.jvm.options`.

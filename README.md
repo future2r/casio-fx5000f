@@ -40,9 +40,10 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 ## Status
 
-Project skeleton. Planned in this order:
+The calculation engine for manual calculations (COMP mode) is done; it has no user interface yet.
+Planned in this order:
 
-1. Decimal arithmetic, scientific functions and the COMP mode with memories and answer memory
+1. Decimal arithmetic, scientific functions and the COMP mode with memories and answer memory (done)
 2. Case, keyboard and LCD drawn in JavaFX; mouse and PC keyboard input; permanent memory
 3. The 128 built-in formulas
 4. User formulas (WRT and PCL modes) and scientific constants

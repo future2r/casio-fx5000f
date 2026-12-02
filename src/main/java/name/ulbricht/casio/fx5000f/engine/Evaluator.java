@@ -1,0 +1,303 @@
+package name.ulbricht.casio.fx5000f.engine;
+
+import java.math.BigDecimal;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+import name.ulbricht.casio.fx5000f.math.DecimalMath;
+import name.ulbricht.casio.fx5000f.math.Precision;
+
+/// Evaluates one calculation of the input line the way the calculator does: values and pending
+/// operations are kept on a numeric stack of 8 and an operation stack of 20 levels, and an operation
+/// is carried out as soon as an operation of the same or lower priority follows (true algebraic
+/// logic). An error is reported at the step that caused the failing operation to be carried out.
+///
+/// Priorities, from the owner's manual (Appendix C), highest first: functions after their argument
+/// (`x²`, `x⁻¹`, `x!`, angle units, `xⁿ`); powers and roots; omitted multiplication in front of π,
+/// a memory or a parenthesis; functions before their argument; omitted multiplication in front of
+/// such a function; multiplication and division; addition and subtraction.
+final class Evaluator {
+
+    /// The values a calculation refers to.
+    interface Context {
+
+        /// Returns the contents of the answer memory.
+        BigDecimal answer();
+
+        /// Returns the contents of a constant memory.
+        BigDecimal constant(int index);
+
+        /// Returns the current unit of angular measurement.
+        AngleUnit angleUnit();
+
+        /// Returns a new pseudorandom number from 0.000 to 0.999.
+        BigDecimal random();
+    }
+
+    /// The result of a calculation.
+    ///
+    /// @param value  the value
+    /// @param memory the constant memory the value is stored in, or -1
+    record Result(BigDecimal value, int memory) {
+    }
+
+    private static final int NUMERIC_STACK = 8;
+    private static final int OPERATION_STACK = 20;
+
+    private static final int PARENTHESIS = 0;
+    private static final int ADDITION = 3;
+    private static final int MULTIPLICATION = 4;
+    private static final int IMPLICIT_BEFORE_FUNCTION = 5;
+    private static final int FUNCTION = 6;
+    private static final int IMPLICIT_BEFORE_OPERAND = 7;
+    private static final int POWER = 8;
+
+    /// An element of the input after combining digits into numbers.
+    private record Lexeme(Kind kind, Token token, BigDecimal value, int position) {
+    }
+
+    private enum Kind {
+        NUMBER, OPERAND, OPEN, CLOSE, BINARY, PREFIX, POSTFIX, POWER, STORE, END
+    }
+
+    /// A pending operation; `token` is `null` for an opening parenthesis.
+    private record Operation(Token token, int priority) {
+    }
+
+    private final Context context;
+    private final Deque<BigDecimal> values = new ArrayDeque<>();
+    private final Deque<Operation> operations = new ArrayDeque<>();
+
+    private Evaluator(final Context context) {
+        this.context = context;
+    }
+
+    /// Evaluates a calculation.
+    ///
+    /// @param steps   the input line
+    /// @param from    index of the first step of the calculation
+    /// @param to      index after the last step of the calculation
+    /// @param context the memories and settings
+    /// @return the result
+    /// @throws CalculationException if the calculation fails
+    static Result evaluate(final List<Step> steps, final int from, final int to, final Context context)
+            throws CalculationException {
+        return new Evaluator(context).run(lex(steps, from, to, context));
+    }
+
+    private Result run(final List<Lexeme> lexemes) throws CalculationException {
+        var expectOperand = true;
+        for (var i = 0; i < lexemes.size(); i++) {
+            final var lexeme = lexemes.get(i);
+            final var position = lexeme.position();
+            switch (lexeme.kind()) {
+                case NUMBER -> {
+                    if (!expectOperand) {
+                        throw new CalculationException(ErrorType.SYNTAX, position);
+                    }
+                    push(lexeme.value(), position);
+                    expectOperand = false;
+                }
+                case OPERAND, OPEN -> {
+                    if (!expectOperand) {
+                        operator(null, IMPLICIT_BEFORE_OPERAND, position);
+                    }
+                    if (lexeme.kind() == Kind.OPEN) {
+                        pushOperation(new Operation(null, PARENTHESIS), position);
+                        expectOperand = true;
+                    } else {
+                        push(lexeme.value(), position);
+                        expectOperand = false;
+                    }
+                }
+                case PREFIX -> {
+                    if (!expectOperand) {
+                        if (lexeme.token() == Token.NEGATE) {
+                            throw new CalculationException(ErrorType.SYNTAX, position);
+                        }
+                        operator(null, IMPLICIT_BEFORE_FUNCTION, position);
+                    }
+                    pushOperation(new Operation(lexeme.token(), FUNCTION), position);
+                    expectOperand = true;
+                }
+                case BINARY -> {
+                    if (expectOperand) {
+                        throw new CalculationException(ErrorType.SYNTAX, position);
+                    }
+                    final var token = lexeme.token();
+                    operator(token, switch (token) {
+                        case PLUS, MINUS -> ADDITION;
+                        case TIMES, DIVIDE -> MULTIPLICATION;
+                        default -> POWER;
+                    }, position);
+                    expectOperand = true;
+                }
+                case POSTFIX, POWER -> {
+                    if (expectOperand) {
+                        throw new CalculationException(ErrorType.SYNTAX, position);
+                    }
+                    final var x = this.values.pop();
+                    this.values.push(calculate(position, () -> lexeme.kind() == Kind.POWER
+                            ? Functions.integerPower(x, lexeme.value().intValueExact())
+                            : Functions.unary(lexeme.token(), x, this.context.angleUnit())));
+                }
+                case CLOSE -> {
+                    if (expectOperand) {
+                        throw new CalculationException(ErrorType.SYNTAX, position);
+                    }
+                    reduce(PARENTHESIS + 1, position);
+                    if (this.operations.isEmpty()) {
+                        throw new CalculationException(ErrorType.SYNTAX, position);
+                    }
+                    this.operations.pop();
+                }
+                case STORE, END -> {
+                    if (expectOperand) {
+                        throw new CalculationException(ErrorType.SYNTAX, position);
+                    }
+                    while (!this.operations.isEmpty()) {
+                        reduce(PARENTHESIS + 1, position);
+                        if (!this.operations.isEmpty()) {
+                            this.operations.pop();
+                        }
+                    }
+                    final var memory = lexeme.kind() == Kind.STORE ? lexeme.value().intValueExact() : -1;
+                    return new Result(this.values.pop(), memory);
+                }
+                default -> throw new IllegalStateException(lexeme.kind().name());
+            }
+        }
+        throw new IllegalStateException("no end");
+    }
+
+    /// Carries out the pending operations of the same or higher priority, then adds a binary
+    /// operation; `token` is `null` for an omitted multiplication.
+    private void operator(final Token token, final int priority, final int position) throws CalculationException {
+        reduce(priority, position);
+        pushOperation(new Operation(token == null ? Token.TIMES : token, priority), position);
+    }
+
+    /// Carries out pending operations down to the first one below the given priority or an opening
+    /// parenthesis.
+    private void reduce(final int priority, final int position) throws CalculationException {
+        while (!this.operations.isEmpty() && this.operations.peek().token() != null
+                && this.operations.peek().priority() >= priority) {
+            final var operation = this.operations.pop();
+            final var token = operation.token();
+            if (operation.priority() == FUNCTION) {
+                final var x = this.values.pop();
+                this.values.push(calculate(position, () -> Functions.unary(token, x, this.context.angleUnit())));
+            } else {
+                final var y = this.values.pop();
+                final var x = this.values.pop();
+                this.values.push(calculate(position, () -> Functions.binary(token, x, y)));
+            }
+        }
+    }
+
+    private void push(final BigDecimal value, final int position) throws CalculationException {
+        if (this.values.size() >= NUMERIC_STACK) {
+            throw new CalculationException(ErrorType.STACK, position);
+        }
+        this.values.push(value);
+    }
+
+    private void pushOperation(final Operation operation, final int position) throws CalculationException {
+        if (this.operations.size() >= OPERATION_STACK) {
+            throw new CalculationException(ErrorType.STACK, position);
+        }
+        this.operations.push(operation);
+    }
+
+    /// A calculation step that may fail with an [ArithmeticException].
+    @FunctionalInterface
+    private interface Calculation {
+        BigDecimal get();
+    }
+
+    private static BigDecimal calculate(final int position, final Calculation calculation)
+            throws CalculationException {
+        try {
+            return calculation.get();
+        } catch (ArithmeticException _) {
+            throw new CalculationException(ErrorType.MATH, position);
+        }
+    }
+
+    /// Combines the steps of a calculation into numbers, operands and operators.
+    private static List<Lexeme> lex(final List<Step> steps, final int from, final int to, final Context context)
+            throws CalculationException {
+        final var lexemes = new ArrayList<Lexeme>();
+        var i = from;
+        while (i < to) {
+            final var step = steps.get(i);
+            if (step instanceof final Literal literal) {
+                lexemes.add(new Lexeme(Kind.NUMBER, null, literal.value(), i));
+                i++;
+                continue;
+            }
+            final var token = (Token) step;
+            switch (token.kind()) {
+                case DIGIT, NUMBER_PART -> {
+                    final var number = new NumberReader(steps, i, to);
+                    lexemes.add(new Lexeme(Kind.NUMBER, null, number.read(), i));
+                    i = number.end();
+                }
+                case SUPERSCRIPT -> {
+                    var n = 0;
+                    final var start = i;
+                    while (i < to && steps.get(i) instanceof final Token t && t.kind() == Token.Kind.SUPERSCRIPT) {
+                        n = n * 10 + t.digit();
+                        i++;
+                        if (n > 999) {
+                            throw new CalculationException(ErrorType.SYNTAX, i - 1);
+                        }
+                    }
+                    lexemes.add(new Lexeme(Kind.POWER, null, BigDecimal.valueOf(n), start));
+                }
+                case BINARY -> lexemes.add(new Lexeme(Kind.BINARY, token, null, i++));
+                case POSTFIX -> lexemes.add(new Lexeme(Kind.POSTFIX, token, null, i++));
+                case PREFIX -> lexemes.add(new Lexeme(Kind.PREFIX, token, null, i++));
+                case OPEN -> lexemes.add(new Lexeme(Kind.OPEN, token, null, i++));
+                case CLOSE -> lexemes.add(new Lexeme(Kind.CLOSE, token, null, i++));
+                case OPERAND -> {
+                    final var start = i;
+                    final BigDecimal value = switch (token) {
+                        case PI -> Precision.internal(DecimalMath.PI);
+                        case ANS -> context.answer();
+                        case RANDOM -> context.random();
+                        case CONSTANT_MEMORY -> context.constant(memoryIndex(steps, ++i, to));
+                        default -> throw new IllegalStateException(token.name());
+                    };
+                    lexemes.add(new Lexeme(Kind.OPERAND, token, value, start));
+                    i++;
+                }
+                case STORE -> {
+                    // The arrow must be followed by a memory and nothing else
+                    if (i + 1 >= to || steps.get(i + 1) != Token.CONSTANT_MEMORY) {
+                        throw new CalculationException(ErrorType.SYNTAX, Math.min(i + 1, to));
+                    }
+                    final var index = memoryIndex(steps, i + 2, to);
+                    if (i + 3 < to) {
+                        throw new CalculationException(ErrorType.SYNTAX, i + 3);
+                    }
+                    lexemes.add(new Lexeme(Kind.STORE, token, BigDecimal.valueOf(index), i));
+                    return lexemes;
+                }
+                default -> throw new CalculationException(ErrorType.SYNTAX, i);
+            }
+        }
+        lexemes.add(new Lexeme(Kind.END, null, null, to));
+        return lexemes;
+    }
+
+    /// Reads the number of a memory, the digit after `K`.
+    private static int memoryIndex(final List<Step> steps, final int i, final int to) throws CalculationException {
+        if (i < to && steps.get(i) instanceof final Token t && t.kind() == Token.Kind.DIGIT) {
+            return t.digit();
+        }
+        throw new CalculationException(ErrorType.SYNTAX, Math.min(i, to));
+    }
+}
