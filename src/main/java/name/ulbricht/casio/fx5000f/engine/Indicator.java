@@ -13,6 +13,10 @@ public enum Indicator {
     POWER("xⁿ"),
     /// `hyp` was pressed.
     HYP("hyp"),
+    /// The WRT mode for writing user formulas.
+    WRT("WRT"),
+    /// The PCL mode for deleting user formulas.
+    PCL("PCL"),
     /// The calculation stopped to show an intermediate result.
     DISP("Disp"),
     /// A number of decimal places is specified.

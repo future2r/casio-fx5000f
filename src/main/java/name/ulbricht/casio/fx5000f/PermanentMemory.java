@@ -2,12 +2,18 @@ package name.ulbricht.casio.fx5000f;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
+import java.util.stream.Collectors;
 
 import name.ulbricht.casio.fx5000f.engine.AngleUnit;
 import name.ulbricht.casio.fx5000f.engine.DisplayFormat;
 import name.ulbricht.casio.fx5000f.engine.Memory;
+import name.ulbricht.casio.fx5000f.engine.Step;
+import name.ulbricht.casio.fx5000f.engine.StepCodec;
 
 /// Keeps the calculator's [Memory] between runs in the user preferences, node
 /// `name/ulbricht/casio-fx5000f`, like the battery-backed memory of the original.
@@ -19,6 +25,8 @@ final class PermanentMemory {
     private static final String DIGITS = "digits";
     private static final String CONSTANT = "K";
     private static final String ANSWER = "answer";
+    private static final String VARIABLES = "variables";
+    private static final String FORMULA = "P";
 
     private final Preferences preferences;
 
@@ -51,7 +59,25 @@ final class PermanentMemory {
         for (var i = 0; i < Memory.CONSTANTS; i++) {
             constants.add(number(CONSTANT + i, cleared.constants().get(i)));
         }
-        return new Memory(angleUnit, format, constants, number(ANSWER, cleared.answer()));
+        final var variables = new HashMap<String, BigDecimal>();
+        for (final var entry : this.preferences.get(VARIABLES, "").split(";")) {
+            final var separator = entry.indexOf('=');
+            if (separator > 0) {
+                final var value = parse(() -> new BigDecimal(entry.substring(separator + 1)), null);
+                if (value != null) {
+                    variables.put(entry.substring(0, separator), value);
+                }
+            }
+        }
+        final var formulas = new ArrayList<List<Step>>();
+        for (var i = 0; i < Memory.FORMULAS; i++) {
+            final var key = FORMULA + i;
+            formulas.add(parse(() -> StepCodec.decode(this.preferences.get(key, "")), List.of()));
+        }
+        if (formulas.stream().mapToInt(List::size).sum() > Memory.FORMULA_STEPS) {
+            formulas.replaceAll(_ -> List.of());
+        }
+        return new Memory(angleUnit, format, constants, number(ANSWER, cleared.answer()), variables, formulas);
     }
 
     /// Writes the memory.
@@ -63,6 +89,11 @@ final class PermanentMemory {
             this.preferences.put(CONSTANT + i, memory.constants().get(i).toString());
         }
         this.preferences.put(ANSWER, memory.answer().toString());
+        this.preferences.put(VARIABLES, memory.variables().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .map(entry -> entry.getKey() + "=" + entry.getValue()).collect(Collectors.joining(";")));
+        for (var i = 0; i < Memory.FORMULAS; i++) {
+            this.preferences.put(FORMULA + i, StepCodec.encode(memory.formulas().get(i)));
+        }
         try {
             this.preferences.flush();
         } catch (final BackingStoreException e) {

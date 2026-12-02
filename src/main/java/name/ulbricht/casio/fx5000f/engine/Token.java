@@ -213,6 +213,8 @@ public enum Token implements Step {
     NORM("Norm", Kind.COMMAND),
     /// Command: rounds the displayed value to the displayed digits.
     RND("Rnd", Kind.COMMAND),
+    /// Command: carries out the user formula whose memory name (0 to 9, A, B) follows.
+    PROG("Prog ", Kind.COMMAND),
     /// Command: clears all constant memories.
     MCL("Mcl", Kind.COMMAND);
 

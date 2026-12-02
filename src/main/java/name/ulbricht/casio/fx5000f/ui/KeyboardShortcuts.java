@@ -6,6 +6,7 @@ import java.util.Map;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
+import name.ulbricht.casio.fx5000f.engine.Characters;
 import name.ulbricht.casio.fx5000f.engine.Key;
 
 /// Maps the keys of the PC keyboard to calculator keys. Typed characters are mapped by their character,
@@ -26,7 +27,8 @@ final class KeyboardShortcuts {
             Map.entry('h', List.of(Key.HYP)), Map.entry(':', List.of(Key.COLON)),
             Map.entry('>', List.of(Key.STORE)), Map.entry('~', List.of(Key.NEGATE)),
             Map.entry('k', List.of(Key.SHIFT, Key.PROG)), Map.entry('a', List.of(Key.SHIFT, Key.EXE)),
-            Map.entry('m', List.of(Key.MODE)), Map.entry('f', List.of(Key.FMLA)));
+            Map.entry('m', List.of(Key.MODE)), Map.entry('f', List.of(Key.FMLA)),
+            Map.entry('=', List.of(Key.SHIFT, Key.NEGATE)));
 
     private static final Map<KeyCode, List<Key>> CODES = Map.ofEntries(
             Map.entry(KeyCode.ENTER, List.of(Key.EXE)), Map.entry(KeyCode.BACK_SPACE, List.of(Key.DEL)),
@@ -62,6 +64,14 @@ final class KeyboardShortcuts {
         final var c = text.charAt(0);
         if (c >= '0' && c <= '9') {
             return List.of(Key.digit(c - '0'));
+        }
+        if (c >= 'A' && c <= 'Z') {
+            // capitals are entered with ALPHA and the key carrying the letter
+            for (final var key : Key.values()) {
+                if (Characters.letter(key) == c) {
+                    return List.of(Key.ALPHA, key);
+                }
+            }
         }
         return CHARACTERS.getOrDefault(c, List.of());
     }

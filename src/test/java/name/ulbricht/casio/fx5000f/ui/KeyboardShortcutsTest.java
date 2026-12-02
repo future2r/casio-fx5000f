@@ -32,6 +32,8 @@ class KeyboardShortcutsTest {
         assertEquals(List.of(Key.DIVIDE), typed("/"));
         assertEquals(List.of(Key.SHIFT, Key.POWER), typed("^"));
         assertEquals(List.of(Key.SHIFT, Key.EXP), typed("p"));
+        assertEquals(List.of(Key.ALPHA, Key.DIGIT_7), typed("M"));
+        assertEquals(List.of(Key.SHIFT, Key.NEGATE), typed("="));
         assertEquals(List.of(), typed("€"));
     }
 

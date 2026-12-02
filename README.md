@@ -59,6 +59,7 @@ Click the keys with the mouse, or use the PC keyboard:
 | `a` | `Ans` |
 | `:` | `:` |
 | `m` / `f` | `MODE` / `FMLA` |
+| `A`–`Z` / `=` | `ALPHA` and the letter / `=` |
 | F1 / F2 / F3 / F4 | `SHIFT` / `ALPHA` / `MODE` / `hyp` |
 | Enter | `EXE` |
 | Backspace, Delete | `DEL` |
@@ -82,14 +83,30 @@ or `÷`.
 The formulas, their programs and the order of the prompts follow the formula library of the owner's
 manual; every worked example of the manual is part of the tests.
 
+## User formulas
+
+Letters are entered with `ALPHA` and the key carrying the letter in red (on the PC keyboard: the
+capital letter); `ALPHA :` (SML) gives a lower case letter, `ALPHA ENG` (GREEK) a Greek letter,
+`ALPHA log`, `ALPHA √` and `ALPHA x²` an index digit, capital or lower case letter for the name before
+it, `SHIFT ALPHA` locks the letters. `SHIFT (−)` enters `=`.
+
+A formula such as `M=(A+B)/2` can be executed directly with `EXE`: the calculator asks for `A` and
+`B`. To keep it, `MODE 2` (WRT) shows the twelve formula memories P0 to PB and the free steps of the
+675; select a memory with the cursor keys, press `EXE`, write the formula (`FMLA` inserts the built-in
+formula recalled before) and store it with `MODE 1`. `Prog 0 EXE` executes P0. In `MODE 3` (PCL),
+`AC` deletes the selected formula and `SHIFT DEL` all of them. Formulas are separated by `:` (pause,
+values kept), `◢` (pause, values asked for again) or `⌟` (no pause). User formulas and the values of
+the variables are kept between runs.
+
 ## Status
 
-Manual calculations in the COMP mode and the built-in formulas work. Planned in this order:
+Manual calculations in the COMP mode, the built-in formulas and user formulas work. Planned in this
+order:
 
 1. Decimal arithmetic, scientific functions and the COMP mode with memories and answer memory (done)
 2. Case, keyboard and LCD drawn in JavaFX; mouse and PC keyboard input; permanent memory (done)
-3. The 128 built-in formulas (done)
-4. User formulas (WRT and PCL modes) and scientific constants
+3. The 128 built-in formulas and the scientific constants (done)
+4. User formulas (WRT and PCL modes) (done)
 5. Base-n calculations, standard deviation (SD) and regression (LR)
 
 ## License

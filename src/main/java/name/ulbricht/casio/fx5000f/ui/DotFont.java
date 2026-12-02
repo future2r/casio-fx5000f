@@ -3,6 +3,8 @@ package name.ulbricht.casio.fx5000f.ui;
 import java.util.HashMap;
 import java.util.Map;
 
+import name.ulbricht.casio.fx5000f.engine.Characters;
+
 /// The 5×7 dot matrix characters of the upper display. Zero is slashed, as on the original, to set
 /// it apart from the letter O; superscripts are small digits in the upper part of the cell.
 final class DotFont {
@@ -186,12 +188,27 @@ final class DotFont {
     /// @param c the character
     /// @return seven rows, bit 4 being the leftmost column
     static int[] glyph(final char c) {
-        return FONT.getOrDefault(c, FONT.get('?'));
+        final var glyph = FONT.get(c);
+        if (glyph != null) {
+            return glyph;
+        }
+        final var base = Characters.base(c);
+        return base != 0 && FONT.containsKey(base) ? small(FONT.get(base)) : FONT.get('?');
     }
 
-    /// Tells whether the font has a character.
+    /// Shrinks a character into the lower four rows, for index letters that have no own glyph.
+    private static int[] small(final int[] glyph) {
+        final var rows = new int[ROWS];
+        final int[] sampled = {0, 2, 4, 6};
+        for (var i = 0; i < sampled.length; i++) {
+            rows[ROWS - sampled.length + i] = glyph[sampled[i]];
+        }
+        return rows;
+    }
+
+    /// Tells whether the font has a character, also as shrunk index letter.
     static boolean has(final char c) {
-        return FONT.containsKey(c);
+        return FONT.containsKey(c) || (Characters.base(c) != 0 && FONT.containsKey(Characters.base(c)));
     }
 
     /// Tells whether a dot of a character is set.

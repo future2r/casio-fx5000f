@@ -89,8 +89,23 @@ final class Evaluator {
     static Result evaluate(final List<Step> steps, final int from, final int to, final Context context)
             throws CalculationException {
         final var start = assignment(steps, from, to);
-        final var result = new Evaluator(context).run(lex(steps, start, to, context));
+        final var store = storeToVariable(steps, start, to);
+        final var result = new Evaluator(context).run(lex(steps, start, store < 0 ? to : store, context));
+        if (store >= 0) {
+            return new Result(result.value(), -1, name(steps, store + 1));
+        }
         return start == from ? result : new Result(result.value(), result.memory(), name(steps, from));
+    }
+
+    /// Returns the index of a `→` that stores the result in a variable at the end of a calculation,
+    /// or -1.
+    private static int storeToVariable(final List<Step> steps, final int from, final int to) {
+        for (var i = from; i < to - 1; i++) {
+            if (steps.get(i) == Token.STORE && steps.get(i + 1) instanceof Letter && nameEnd(steps, i + 1, to) == to) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /// Returns the index of the expression of a calculation: after `name=` if it starts with an
@@ -115,7 +130,9 @@ final class Evaluator {
     static List<String> variables(final List<Step> steps, final int from, final int to) {
         final var names = new ArrayList<String>();
         var i = assignment(steps, from, to);
-        while (i < to) {
+        final var store = storeToVariable(steps, i, to);
+        final var end = store < 0 ? to : store;
+        while (i < end) {
             if (steps.get(i) instanceof Letter) {
                 final var name = name(steps, i);
                 if (!names.contains(name)) {
@@ -139,13 +156,20 @@ final class Evaluator {
         return name.toString();
     }
 
-    /// Returns the index after the name of the variable starting at a letter.
+    /// Returns the index after the name of the variable starting at a letter: index digits and index
+    /// letters belong to the name.
     private static int nameEnd(final List<Step> steps, final int i, final int to) {
         var j = i + 1;
-        while (j < to && steps.get(j) instanceof final Token t && t.kind() == Token.Kind.INDEX) {
+        while (j < to && isIndex(steps.get(j))) {
             j++;
         }
         return j;
+    }
+
+    private static boolean isIndex(final Step step) {
+        return step instanceof final Token token ? token.kind() == Token.Kind.INDEX
+                : step instanceof final Letter letter && letter.symbol().length() == 1
+                        && Characters.isIndex(letter.symbol().charAt(0));
     }
 
     private Result run(final List<Lexeme> lexemes) throws CalculationException {

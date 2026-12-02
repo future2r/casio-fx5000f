@@ -61,6 +61,7 @@ final class Lcd {
     private static final Map<Indicator, Double> INDICATOR_X = Map.ofEntries(
             Map.entry(Indicator.SHIFT, 30.0), Map.entry(Indicator.ALPHA, 62.0), Map.entry(Indicator.MODE, 94.0),
             Map.entry(Indicator.POWER, 140.0), Map.entry(Indicator.HYP, 190.0), Map.entry(Indicator.DISP, 370.0),
+            Map.entry(Indicator.WRT, 250.0), Map.entry(Indicator.PCL, 250.0),
             Map.entry(Indicator.FIX, 640.0), Map.entry(Indicator.SCI, 692.0), Map.entry(Indicator.DEGREES, 760.0),
             Map.entry(Indicator.RADIANS, 760.0), Map.entry(Indicator.GRADS, 760.0));
 

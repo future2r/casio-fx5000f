@@ -101,8 +101,7 @@ final class ProgramParser {
 
     /// Tells whether a character is a subscript letter or small capital that is part of a name.
     private static boolean attached(final char c) {
-        return (c >= 'ₐ' && c <= 'ₜ') || (c >= 'ᴀ' && c <= 'ᴢ')
-                || (c >= 'ᵢ' && c <= 'ᵪ') || "ʙɢʜɪʟɴʀʏ".indexOf(c) >= 0;
+        return Characters.isIndex(c) || (c >= 'ᵢ' && c <= 'ᵪ');
     }
 
     private static boolean expectsOperand(final List<Step> steps) {

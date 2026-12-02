@@ -6,7 +6,7 @@ import java.util.Map;
 
 /// Translates key sequences written like in the owner's manual into keys, for example
 /// `100 ÷ 6 EXE` or `SHIFT sin 0.5 EXE`. Numbers stand for their digit and point keys; the cursor
-/// keys are written `◀` and `▶`, the store key `→`.
+/// keys are written `◀` and `▶`, the store key `→`, and `[M]` is the key with the letter M.
 final class Keys {
 
     private static final Map<String, Key> NAMES = Map.ofEntries(
@@ -35,6 +35,8 @@ final class Keys {
             final var key = NAMES.get(word);
             if (key != null) {
                 keys.add(key);
+            } else if (word.matches("\\[[A-Z]]")) {
+                keys.add(letterKey(word.charAt(1)));
             } else if (word.matches("[0-9.]+")) {
                 for (final var c : word.toCharArray()) {
                     keys.add(c == '.' ? Key.POINT : Key.digit(c - '0'));
@@ -44,6 +46,16 @@ final class Keys {
             }
         }
         return keys;
+    }
+
+    /// Returns the key that carries a letter.
+    private static Key letterKey(final char letter) {
+        for (final var key : Key.values()) {
+            if (Characters.letter(key) == letter) {
+                return key;
+            }
+        }
+        throw new IllegalArgumentException("No key for " + letter);
     }
 
     /// Presses the keys of a sequence.

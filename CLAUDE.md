@@ -56,7 +56,14 @@ Features and controls: `README.md`.
 - `FormulaExamplesTest` replays every formula example of the manual from
   `src/test/resources/.../engine/formula-examples.txt` (one line per printed display; results may
   differ by ±1 in the last digit, the precision the manual states).
-- Every character shown on the upper display needs a glyph in `DotFont` (`DotFontTest` checks it).
+- Every character shown on the upper display needs a glyph in `DotFont` (`DotFontTest` checks it);
+  index letters (small capitals, subscript letters, see `engine.Characters`) fall back to a shrunk
+  base letter.
+- Programs: the input line, a user formula (`Prog n`) and a built-in formula all run through
+  `Calculator.start/resume`. Built-in parts prompt their listed inputs; other programs prompt every
+  variable a statement reads that is not yet known (`:` keeps known values, `◢` and `⌟` clear them).
+- User formulas P0–PB share 675 steps (one step per key operation); they and the variables are part
+  of `engine.Memory` and are stored by `PermanentMemory` with `StepCodec` (token names, `L:<letter>`).
 - The case, keys and LCD are drawn in JavaFX on one canvas (`ui.CalculatorView`); the photo is only a
   template and must never be shipped. Coordinates are photo pixels of the case (1206 × 2178, `CaseLayout`);
   key labels use the markup described in `KeySpec`. The upper LCD line uses the 5×7 font in `DotFont`.

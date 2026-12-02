@@ -4,11 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.prefs.Preferences;
 
 import name.ulbricht.casio.fx5000f.engine.AngleUnit;
 import name.ulbricht.casio.fx5000f.engine.DisplayFormat;
+import name.ulbricht.casio.fx5000f.engine.Letter;
 import name.ulbricht.casio.fx5000f.engine.Memory;
+import name.ulbricht.casio.fx5000f.engine.Token;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,10 +36,27 @@ class PermanentMemoryTest {
         final var constants = new ArrayList<>(Memory.CLEARED.constants());
         constants.set(0, new BigDecimal("123"));
         constants.set(9, new BigDecimal("-1.23456789012E-45"));
+        final var formulas = new ArrayList<>(Memory.CLEARED.formulas());
+        formulas.set(0, List.of(new Letter("M"), Token.EQUALS, Token.OPEN, new Letter("A"), Token.PLUS,
+                new Letter("B"), new Letter("ʀ"), Token.CLOSE, Token.DIVIDE, Token.digit(2)));
+        formulas.set(11, List.of(new Letter("E"), Token.EQUALS, Token.EXP, Token.index(1), Token.PERMEABILITY));
         final var memory = new Memory(AngleUnit.GRADS, new DisplayFormat(DisplayFormat.Mode.SCI, 10), constants,
-                new BigDecimal("3.14159265359"));
+                new BigDecimal("3.14159265359"), Map.of("A", new BigDecimal("56"), "θ₁", new BigDecimal("-1E-7")),
+                formulas);
         new PermanentMemory().save(memory);
         assertEquals(memory, new PermanentMemory().load());
+    }
+
+    @Test
+    void tooLongFormulasAreDropped() {
+        final var node = Preferences.userRoot().node("name/ulbricht/casio-fx5000f");
+        node.put("P0", String.join(" ", Collections.nCopies(400, "DIGIT_1")));
+        node.put("P1", String.join(" ", Collections.nCopies(400, "DIGIT_2")));
+        node.put("P2", "NO_SUCH_TOKEN");
+        assertEquals(Memory.CLEARED.formulas(), new PermanentMemory().load().formulas());
+        node.remove("P1");
+        assertEquals(400, new PermanentMemory().load().formulas().getFirst().size());
+        assertEquals(List.of(), new PermanentMemory().load().formulas().get(2));
     }
 
     @Test
