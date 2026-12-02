@@ -47,6 +47,16 @@ class CaseLayoutTest {
     }
 
     @Test
+    void powerSwitchIsOnTheLeftSide() {
+        assertTrue(CaseLayout.onSwitch(20, 900));
+        assertTrue(CaseLayout.onSwitch(70, 1050));
+        assertFalse(CaseLayout.onSwitch(20, 700));
+        for (final var key : CaseLayout.KEYS) {
+            assertFalse(CaseLayout.onSwitch(key.x(), key.y()), key.key().name());
+        }
+    }
+
+    @Test
     void displayFitsIntoTheBezel() {
         assertTrue(CaseLayout.LCD_X + Lcd.WIDTH < CaseLayout.WIDTH);
         assertTrue(CaseLayout.LCD_Y + Lcd.HEIGHT < CaseLayout.UPPER_PART);

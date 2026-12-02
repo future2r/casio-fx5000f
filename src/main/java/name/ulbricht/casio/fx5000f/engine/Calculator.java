@@ -112,6 +112,8 @@ public final class Calculator {
     private int selection;
     private int editing = -1;
     private boolean showProgram;
+    private boolean switchedOn = true;
+    private boolean powered = true;
 
     private final BigDecimal[] constants = new BigDecimal[MEMORIES];
     private final Map<String, BigDecimal> variables = new HashMap<>();
@@ -195,10 +197,70 @@ public final class Calculator {
         }
     }
 
-    /// Handles a key press.
+    /// Sets the power switch on the left side of the case. Switching off keeps the memory (settings,
+    /// constant and answer memory, variables, user formulas) but loses the input line and a running
+    /// formula; switching on starts with a cleared display.
+    ///
+    /// @param on `true` for ON
+    public void switchPower(final boolean on) {
+        this.switchedOn = on;
+        if (on) {
+            powerOn();
+        } else {
+            powerOff();
+        }
+    }
+
+    /// Switches off as the original does about six minutes after the last key press. The power switch
+    /// stays ON; `AC` switches on again.
+    public void autoPowerOff() {
+        if (this.switchedOn) {
+            powerOff();
+        }
+    }
+
+    /// Tells whether the power switch is ON.
+    ///
+    /// @return `true` if the switch is ON
+    public boolean switchedOn() {
+        return this.switchedOn;
+    }
+
+    /// Tells whether the calculator is on: the switch is ON and it has not switched itself off.
+    ///
+    /// @return `true` if the display and the keys work
+    public boolean powered() {
+        return this.powered;
+    }
+
+    private void powerOff() {
+        if (this.editing >= 0) {
+            this.formulas.set(this.editing, List.copyOf(this.input));
+            this.editing = -1;
+        }
+        this.operation = Operation.RUN;
+        clear();
+        this.alphaLock = false;
+        this.powered = false;
+    }
+
+    private void powerOn() {
+        this.operation = Operation.RUN;
+        clear();
+        this.powered = true;
+    }
+
+    /// Handles a key press. While the calculator is off, only `AC` works, and only after it has switched
+    /// itself off.
     ///
     /// @param key the pressed key
     public void press(final Key key) {
+        if (!this.powered) {
+            if (key == Key.AC && this.switchedOn) {
+                powerOn();
+            }
+            return;
+        }
         if (key == Key.AC && !this.shift) {
             allClear();
             return;
@@ -1260,6 +1322,9 @@ public final class Calculator {
     ///
     /// @return the text; empty while a result of a manual calculation is shown
     public String upper() {
+        if (!this.powered) {
+            return "";
+        }
         if (showsFormula()) {
             return text(this.shown, this.shown.size());
         }
@@ -1284,6 +1349,9 @@ public final class Calculator {
     ///
     /// @return the index of the character the cursor is under, or -1 if no cursor is shown
     public int cursor() {
+        if (!this.powered) {
+            return -1;
+        }
         return switch (this.state) {
             case INPUT -> text(this.input, this.cursor).length();
             case LIST -> 2 + this.selection;
@@ -1312,6 +1380,9 @@ public final class Calculator {
     ///
     /// @return the number, or `null` if the lower display is empty
     public NumberDisplay lower() {
+        if (!this.powered) {
+            return null;
+        }
         if (this.state == State.LIST) {
             return new NumberDisplay(String.valueOf(freeSteps()), "");
         }
@@ -1326,6 +1397,9 @@ public final class Calculator {
     ///
     /// @return three characters, or the empty string
     public String label() {
+        if (!this.powered) {
+            return "";
+        }
         if (this.state == State.LIST || this.editing >= 0) {
             return " S=";
         }
@@ -1340,6 +1414,9 @@ public final class Calculator {
     /// @return the indicators
     public Set<Indicator> indicators() {
         final var indicators = EnumSet.noneOf(Indicator.class);
+        if (!this.powered) {
+            return indicators;
+        }
         if (this.shift) {
             indicators.add(Indicator.SHIFT);
         }

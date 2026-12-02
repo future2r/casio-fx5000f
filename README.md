@@ -67,8 +67,12 @@ Click the keys with the mouse, or use the PC keyboard:
 | ← → | Cursor keys |
 | Insert | `INS` |
 
-Angle unit, display format, the constant memories K0–K9 and the answer memory are kept between runs,
-like the battery-backed memory of the original.
+Click the power switch on the left side of the case to switch the calculator off and on. Like the
+original, it switches itself off about six minutes after the last key press; `AC` switches it on
+again. Switching off loses the input line, but not the memory.
+
+Angle unit, display format, calculation mode, the constant memories K0–K9 and the answer memory are
+kept between runs, like the battery-backed memory of the original.
 
 ## Built-in formulas
 

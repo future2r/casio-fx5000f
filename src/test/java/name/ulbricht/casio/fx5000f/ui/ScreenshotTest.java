@@ -31,6 +31,7 @@ class ScreenshotTest {
 
     static {
         SCENES.put("cleared", "");
+        SCENES.put("off", "DIGIT_1 PLUS DIGIT_2 OFF");
         SCENES.put("input", "DIGIT_2 PLUS DIGIT_3 TIMES OPEN LOG SIN DIGIT_2 SHIFT EXP SQUARE SHIFT MODE DIGIT_5");
         SCENES.put("result", "DIGIT_2 PLUS DIGIT_3 TIMES OPEN LOG SIN DIGIT_2 SHIFT EXP SQUARE SHIFT MODE DIGIT_5 "
                 + "PLUS DIGIT_6 POINT DIGIT_8 CLOSE EXE");
@@ -65,7 +66,9 @@ class ScreenshotTest {
                 for (final var scene : SCENES.entrySet()) {
                     final var calculator = new Calculator(new Random(1));
                     for (final var key : scene.getValue().split(" ")) {
-                        if (!key.isEmpty()) {
+                        if (key.equals("OFF")) {
+                            calculator.switchPower(false);
+                        } else if (!key.isEmpty()) {
                             calculator.press(Key.valueOf(key));
                         }
                     }

@@ -31,11 +31,15 @@ public final class CalculatorView extends Region {
     private static final Duration BLINK = Duration.millis(500);
     private static final Duration KEY_FLASH = Duration.millis(120);
 
+    /// The calculator switches itself off about six minutes after the last operation.
+    private static final Duration AUTO_POWER_OFF = Duration.minutes(6);
+
     private final Calculator calculator;
     private final Canvas canvas = new Canvas();
     private final Lcd lcd = new Lcd();
     private final Timeline blinker;
     private final PauseTransition release = new PauseTransition(KEY_FLASH);
+    private final PauseTransition autoPowerOff = new PauseTransition(AUTO_POWER_OFF);
 
     private boolean blink = true;
     private Key pressed;
@@ -57,6 +61,11 @@ public final class CalculatorView extends Region {
             this.pressed = null;
             draw();
         });
+        this.autoPowerOff.setOnFinished(_ -> {
+            this.calculator.autoPowerOff();
+            draw();
+        });
+        this.autoPowerOff.play();
         setOnMousePressed(this::mousePressed);
         setOnMouseReleased(_ -> {
             this.pressed = null;
@@ -71,6 +80,12 @@ public final class CalculatorView extends Region {
         final var scale = scale();
         final var x = (event.getX() - offsetX(scale)) / scale;
         final var y = (event.getY() - offsetY(scale)) / scale;
+        if (CaseLayout.onSwitch(x, y)) {
+            this.calculator.switchPower(!this.calculator.switchedOn());
+            this.autoPowerOff.playFromStart();
+            draw();
+            return;
+        }
         final var key = CaseLayout.keyAt(x, y);
         if (key != null) {
             this.release.stop();
@@ -95,13 +110,15 @@ public final class CalculatorView extends Region {
         // keep the cursor visible while typing
         this.blink = true;
         this.blinker.playFromStart();
+        this.autoPowerOff.playFromStart();
         draw();
     }
 
-    /// Stops the blinking of the cursor.
+    /// Stops the blinking of the cursor and the automatic power off.
     public void dispose() {
         this.blinker.stop();
         this.release.stop();
+        this.autoPowerOff.stop();
     }
 
     @Override
@@ -152,7 +169,7 @@ public final class CalculatorView extends Region {
         g.save();
         g.translate(offsetX(scale), offsetY(scale));
         g.scale(scale, scale);
-        CasePainter.draw(g, this.pressed);
+        CasePainter.draw(g, this.pressed, this.calculator.switchedOn());
         g.translate(CaseLayout.LCD_X, CaseLayout.LCD_Y);
         this.lcd.draw(g, this.calculator, this.blink);
         g.restore();

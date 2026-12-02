@@ -25,6 +25,18 @@ final class CaseLayout {
     /// Top left corner of the LCD glass.
     static final double LCD_Y = 212;
 
+    /// Left edge of the power switch, which sticks out on the left side of the case.
+    static final double SWITCH_X = -4;
+
+    /// Top edge of the power switch.
+    static final double SWITCH_Y = 780;
+
+    /// Width of the power switch.
+    static final double SWITCH_WIDTH = 62;
+
+    /// Height of the power switch; the slider takes its upper half when ON, its lower half when OFF.
+    static final double SWITCH_HEIGHT = 300;
+
     /// Column boundaries of the grid of function keys.
     static final double[] GRID_X = {104, 272, 440, 608, 776, 944, 1112};
 
@@ -120,6 +132,11 @@ final class CaseLayout {
             }
         }
         return null;
+    }
+
+    /// Tells whether a point lies on the power switch.
+    static boolean onSwitch(final double x, final double y) {
+        return x >= SWITCH_X && x <= SWITCH_X + SWITCH_WIDTH + 20 && y >= SWITCH_Y && y <= SWITCH_Y + SWITCH_HEIGHT;
     }
 
     /// Returns the layout of a key.

@@ -42,9 +42,11 @@ final class CasePainter {
     /// Draws the case without the contents of the display.
     ///
     /// @param g       the graphics context in case units
-    /// @param pressed the key drawn pressed, or `null`
-    static void draw(final GraphicsContext g, final Key pressed) {
+    /// @param pressed    the key drawn pressed, or `null`
+    /// @param switchedOn whether the power switch is drawn ON
+    static void draw(final GraphicsContext g, final Key pressed, final boolean switchedOn) {
         drawBody(g);
+        drawSwitch(g, switchedOn);
         drawUpperPart(g);
         drawGrid(g);
         for (final var key : CaseLayout.KEYS) {
@@ -62,13 +64,24 @@ final class CasePainter {
         g.fillRoundRect(8, CaseLayout.UPPER_PART, CaseLayout.WIDTH - 16, CaseLayout.HEIGHT - CaseLayout.UPPER_PART - 8,
                 36, 36);
         g.fillRect(8, CaseLayout.UPPER_PART, CaseLayout.WIDTH - 16, 40);
-        // power switch on the left side
-        g.setFill(Color.web("#101011"));
-        g.fillRoundRect(-4, 780, 62, 300, 12, 12);
-        g.setStroke(Color.web("#3a3a3d"));
+    }
+
+    /// The power switch on the left side: a ridged slider in a dark slot, up for ON, down for OFF.
+    private static void drawSwitch(final GraphicsContext g, final boolean on) {
+        final var x = CaseLayout.SWITCH_X;
+        final var y = CaseLayout.SWITCH_Y;
+        final var width = CaseLayout.SWITCH_WIDTH;
+        final var height = CaseLayout.SWITCH_HEIGHT;
+        g.setFill(Color.web("#070708"));
+        g.fillRoundRect(x, y, width, height, 12, 12);
+        final var sliderY = on ? y + 6 : y + height / 2;
+        final var sliderHeight = height / 2 - 6;
+        g.setFill(Color.web("#2a2a2d"));
+        g.fillRoundRect(x + 4, sliderY, width - 8, sliderHeight, 10, 10);
+        g.setStroke(Color.web("#4a4a4e"));
         g.setLineWidth(3);
-        for (var y = 800; y < 1070; y += 18) {
-            g.strokeLine(6, y, 50, y);
+        for (var ridge = sliderY + 12; ridge < sliderY + sliderHeight - 8; ridge += 16) {
+            g.strokeLine(x + 10, ridge, x + width - 10, ridge);
         }
     }
 
