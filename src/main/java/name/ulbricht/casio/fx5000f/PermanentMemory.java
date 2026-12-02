@@ -1,0 +1,92 @@
+package name.ulbricht.casio.fx5000f;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
+
+import name.ulbricht.casio.fx5000f.engine.AngleUnit;
+import name.ulbricht.casio.fx5000f.engine.DisplayFormat;
+import name.ulbricht.casio.fx5000f.engine.Memory;
+
+/// Keeps the calculator's [Memory] between runs in the user preferences, node
+/// `name/ulbricht/casio-fx5000f`, like the battery-backed memory of the original.
+final class PermanentMemory {
+
+    private static final String NODE = "name/ulbricht/casio-fx5000f";
+    private static final String ANGLE_UNIT = "angleUnit";
+    private static final String FORMAT = "format";
+    private static final String DIGITS = "digits";
+    private static final String CONSTANT = "K";
+    private static final String ANSWER = "answer";
+
+    private final Preferences preferences;
+
+    /// Uses the preferences node of the application.
+    PermanentMemory() {
+        this(Preferences.userRoot().node(NODE));
+    }
+
+    /// Uses the given preferences node.
+    PermanentMemory(final Preferences preferences) {
+        this.preferences = preferences;
+    }
+
+    /// Reads the memory; missing or unreadable values are taken from [Memory#CLEARED].
+    Memory load() {
+        final var cleared = Memory.CLEARED;
+        final var angleUnit = parse(() -> AngleUnit.valueOf(this.preferences.get(ANGLE_UNIT, "")),
+                cleared.angleUnit());
+        final var format = parse(() -> {
+            final var mode = DisplayFormat.Mode.valueOf(this.preferences.get(FORMAT, ""));
+            final var digits = this.preferences.getInt(DIGITS, 0);
+            final var valid = switch (mode) {
+                case NORM -> true;
+                case FIX -> digits >= 0 && digits <= 9;
+                case SCI -> digits >= 1 && digits <= 10;
+            };
+            return valid ? new DisplayFormat(mode, mode == DisplayFormat.Mode.NORM ? 0 : digits) : cleared.format();
+        }, cleared.format());
+        final var constants = new ArrayList<BigDecimal>();
+        for (var i = 0; i < Memory.CONSTANTS; i++) {
+            constants.add(number(CONSTANT + i, cleared.constants().get(i)));
+        }
+        return new Memory(angleUnit, format, constants, number(ANSWER, cleared.answer()));
+    }
+
+    /// Writes the memory.
+    void save(final Memory memory) {
+        this.preferences.put(ANGLE_UNIT, memory.angleUnit().name());
+        this.preferences.put(FORMAT, memory.format().mode().name());
+        this.preferences.putInt(DIGITS, memory.format().digits());
+        for (var i = 0; i < Memory.CONSTANTS; i++) {
+            this.preferences.put(CONSTANT + i, memory.constants().get(i).toString());
+        }
+        this.preferences.put(ANSWER, memory.answer().toString());
+        try {
+            this.preferences.flush();
+        } catch (final BackingStoreException e) {
+            System.getLogger(PermanentMemory.class.getName())
+                    .log(System.Logger.Level.WARNING, "Cannot save the calculator memory", e);
+        }
+    }
+
+    private BigDecimal number(final String key, final BigDecimal fallback) {
+        return parse(() -> new BigDecimal(this.preferences.get(key, "")), fallback);
+    }
+
+    /// Reads a value that may fail to parse.
+    @FunctionalInterface
+    private interface Parser<T> {
+        T parse();
+    }
+
+    private static <T> T parse(final Parser<T> parser, final T fallback) {
+        try {
+            return parser.parse();
+        } catch (IllegalArgumentException _) {
+            // NumberFormatException included
+            return fallback;
+        }
+    }
+}

@@ -58,6 +58,21 @@ class EditingTest extends CalculatorTestSupport {
     }
 
     @Test
+    void memoryCanBeRestored() {
+        press("MODE 5 EXE MODE 8 3 EXE 2 → SHIFT Prog 4 EXE 7 EXE");
+        final var memory = calculator().memory();
+        assertEquals(AngleUnit.RADIANS, memory.angleUnit());
+        assertEquals(new DisplayFormat(DisplayFormat.Mode.SCI, 3), memory.format());
+        assertEquals(2, memory.constants().get(4).intValue());
+        assertEquals(7, memory.answer().intValue());
+        final var other = new Calculator(new java.util.Random(2));
+        other.restore(memory);
+        assertEquals(memory, other.memory());
+        Keys.press(other, "SHIFT Prog 4 + SHIFT EXE EXE");
+        assertEquals("9.00^00", other.lower().toString());
+    }
+
+    @Test
     void clearKeepsSettings() {
         press("MODE 7 2 EXE 1 + 2");
         input("AC", "");

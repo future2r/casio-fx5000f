@@ -28,7 +28,7 @@ public final class Calculator {
     /// From this number of steps on, the cursor is shown as a block.
     private static final int BLOCK_CURSOR_FROM = 72;
 
-    private static final int MEMORIES = 10;
+    private static final int MEMORIES = Memory.CONSTANTS;
 
     /// What the calculator is doing.
     private enum State {
@@ -579,6 +579,23 @@ public final class Calculator {
     /// @return the error type, or `null` if no error is shown
     public ErrorType error() {
         return this.state == State.ERROR ? this.error.type() : null;
+    }
+
+    /// Returns what the calculator keeps while switched off.
+    ///
+    /// @return the settings and memories
+    public Memory memory() {
+        return new Memory(this.angleUnit, this.format, List.of(this.constants), this.answer);
+    }
+
+    /// Restores what the calculator kept while switched off.
+    ///
+    /// @param memory the settings and memories
+    public void restore(final Memory memory) {
+        this.angleUnit = memory.angleUnit();
+        this.format = memory.format();
+        memory.constants().toArray(this.constants);
+        this.answer = memory.answer();
     }
 
     /// Returns the contents of a constant memory.
