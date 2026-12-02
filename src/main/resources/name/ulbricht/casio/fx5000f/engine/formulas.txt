@@ -1,0 +1,545 @@
+# 1 Quadratic Equation Solution
+@ ax²+bx+c=0
+? a b c
+= d=0:x=(-b+√(b²-4ac))/(2a):x=(-b-√(b²-4ac))/(2a)
+
+# 2 Simultaneous Linear Equation with Two Unknowns
+@ a₁x+b₁y=c₁ a₂x+b₂y=c₂
+? a₁ b₁ c₁ a₂ b₂ c₂
+= d=0:x=(c₁b₂-b₁c₂)/(a₁b₂-b₁a₂):y=(a₁c₂-c₁a₂)/(a₁b₂-b₁a₂)
+
+# 3 Simultaneous Linear Equation with Three Unknowns
+@ a₁x+b₁y+c₁z=d₁ a₂x+b₂y+c₂z=d₂ a₃x+b₃y+c₃z=d₃
+? a₁ b₁ c₁ d₁ a₂ b₂ c₂ d₂ a₃ b₃ c₃ d₃
+= d=0:x=(d₁(b₂c₃-b₃c₂)-b₁(d₂c₃-d₃c₂)+c₁(d₂b₃-d₃b₂))/(a₁(b₂c₃-b₃c₂)-b₁(a₂c₃-a₃c₂)+c₁(a₂b₃-a₃b₂)):y=(a₁(d₂c₃-d₃c₂)-d₁(a₂c₃-a₃c₂)+c₁(a₂d₃-a₃d₂))/(a₁(b₂c₃-b₃c₂)-b₁(a₂c₃-a₃c₂)+c₁(a₂b₃-a₃b₂)):z=(a₁(b₂d₃-b₃d₂)-b₁(a₂d₃-a₃d₂)+d₁(a₂b₃-a₃b₂))/(a₁(b₂c₃-b₃c₂)-b₁(a₂c₃-a₃c₂)+c₁(a₂b₃-a₃b₂))
+
+# 4 Cosine Theorem
+@ a=√(b²+c²-2bccos A)
+? b c A
+
+# 5 Heron's Formula
+@ S=√(s(s-a)(s-b)(s-c))
+? a b c
+= s=(a+b+c)/2:S=√(s(s-a)(s-b)(s-c))
+
+# 6 Area of a Triangle
+@ S=bcsin A/2
+? b c A
+
+#* 7 Sine Theorem (1)
+@ a/sin A=2R
+? R A
+= a=2Rsin A
+@ a/sin A=2R
+? a A
+= R=a/(2sin A)
+@ a/sin A=2R
+? a R
+= A=sin⁻¹ (a/(2R))
+
+# 8 Sine Theorem (2)
+@ a/sin A=b/sin B=c/sin C=2R
+? b A B
+= a=bsin A/sin B
+
+# 9 Rectangular→Polar Coordinate Conversion
+@ r=√(x²+y²)
+? x y
+@ θ=tan⁻¹ (y/x)
+
+# 10 Polar→Rectangular Coordinate Conversion
+@ x=rcos θ
+? r θ
+@ y=rsin θ
+
+# 11 Logarithm with Random Base
+@ log yx=log x/log y
+? x y
+= L=log x/log y
+
+# 12 Permutation
+@ P=n!/(n-r)!
+? n r
+
+# 13 Combination
+@ C=n!/(r!×(n-r)!)
+? n r
+
+# 14 Repeated Permutation
+@ Π=n^r
+? n r
+
+# 15 Repeated Combination
+@ H=(n+r-1)!/(r!×(n-1)!)
+? n r
+
+# 16 Sum of Arithmetic Progression
+@ S=n(2a+(n-1)d)/2
+? n a d
+
+# 17 Sum of Geometric Progression
+@ S=a(r^n-1)/(r-1)
+? a r n
+
+# 18 Sum of Squares
+@ S=n(n+1)(2n+1)/6
+? n
+
+# 19 Sum of Cubes
+@ S=(n(n+1)/2)²
+? n
+
+# 20 Inner Product
+@ S=a₁b₁+a₂b₂
+? a₁ b₁ a₂ b₂
+
+# 21 Angle Formed by Vector
+@ θ=cos⁻¹ ((a₁b₁+a₂b₂)/(√(a₁²+a₂²)√(b₁²+b₂²)))
+? a₁ b₁ a₂ b₂
+
+# 22 Distance Between Two Points
+@ ℓ=√((x₂-x₁)²+(y₂-y₁)²)
+? x₂ x₁ y₂ y₁
+
+# 23 Distance Between Point and Straight Line
+@ d=Abs (ax₁+by₁+c)/√(a²+b²)
+? a x₁ b y₁ c
+
+# 24 Angle of Intersect for Two Straight Lines
+@ θ=tan⁻¹ ((m₂-m₁)/(1+m₁m₂))
+? m₂ m₁
+
+# 25 Area of a Triangle
+@ S=ah/2
+? a h
+
+# 26 Area of a Rectangle
+@ S=ab
+? a b
+
+# 27 Area of a Parallelogram (1)
+@ S=ah
+? a h
+
+# 28 Area of a Parallelogram (2)
+@ S=absin α
+? a b α
+
+# 29 Area of a Trapezoid
+@ S=(a+b)h/2
+? a b h
+
+# 30 Area of a Circle
+@ S=πr²
+? r
+
+# 31 Area of a Sector (1)
+@ S=rℓ/2
+? r ℓ
+
+# 32 Area of a Sector (2)
+@ S=πr²θ/360
+? r θ
+
+# 33 Area of an Ellipse
+@ S=πab
+? a b
+
+# 34 Volume of a Sphere
+@ V=4πr³/3
+? r
+
+# 35 Surface Area of a Sphere
+@ S=4πr²
+? r
+
+# 36 Volume of a Circular Cylinder
+@ V=πr²h
+? r h
+
+# 37 Lateral Area of a Circular Cylinder
+@ S₀=2πrh
+? r h
+
+# 38 Volume of a Pyramid
+@ V=Ah/3
+? A h
+
+# 39 Volume of a Circular Cone
+@ V=πr²h/3
+? r h
+
+# 40 Lateral Area of a Circular Cone
+@ S₀=πrℓ
+? r ℓ
+
+# 41 Acceleration
+@ a=(v₂-v₁)/(t₂-t₁)
+? v₂ v₁ t₂ t₁
+
+# 42 Distance of Advance
+@ S=v₀t+at²/2
+? v₀ t a
+
+# 43 Distance of Drop
+@ S=v₀t+{g}t²/2
+? v₀ t
+
+# 44 Law of Universal Gravitation
+@ F={G}Mm/r²
+? M m r
+
+# 45 Cycle of Circular Motion (1)
+@ T=2π/ω
+? ω
+
+# 46 Cycle of Circular Motion (2)
+@ T=2πr/v
+? r v
+
+# 47 Cycle of Circular Motion (3)
+@ T=1/f
+? f
+
+# 48 Simple Harmonic Motion (1)
+@ x=rsin θ
+? r θ
+
+# 49 Simple Harmonic Motion (2)
+@ x=rsin ωt
+? r ω t
+
+# 50 Cycle of Spring Pendulum
+@ T=2π√(m/k)
+? m k
+
+# 51 Simple Pendulum (1)
+@ F=-m{g}sin θ
+? m θ
+
+# 52 Simple Pendulum (2)
+@ F=-m{g}x/ℓ
+? m x ℓ
+
+# 53 Cycle of Simple Pendulum
+@ T=2π√(ℓ/{g})
+? ℓ
+
+# 54 Centrifugal Force (1)
+@ F=mrω²
+? m r ω
+
+# 55 Centrifugal Force (2)
+@ F=mv²/r
+? m v r
+
+# 56 Potential Energy
+@ Uₚ=m{g}h
+? m h
+
+# 57 Kinetic Energy
+@ Uₖ=mv²/2
+? m v
+
+# 58 Elastic Energy
+@ Uₚ=kx²/2
+? k x
+
+# 59 Energy of Rotational Body
+@ E=Iω²/2
+? I ω
+
+# 60 Sound Intensity
+@ I=P/4πr²
+? P r
+
+# 61 Velocity of Wave Transmitted by a Chord
+@ v=√(T/σ)
+? T σ
+
+# 62 Doppler Effect
+@ f=f₀(v-u)/(v-v₀)
+? f₀ v u v₀
+
+# 63 Relative Index of Refraction
+@ n=sin i/sin r
+? i r
+
+# 64 Critical Angle of Incidence
+@ iᴄ=sin⁻¹ (1/n)
+? n
+
+# 65 Equation of State of Ideal Gas (1)
+@ P=n{R}T/V
+? n T V
+
+# 66 Equation of State of Ideal Gas (2)
+@ V=n{R}T/P
+? n T P
+
+# 67 Equation of State of Ideal Gas (3)
+@ T=PV/n{R}
+? P V n
+
+# 68 Equation of State of Ideal Gas (4)
+@ n=PV/{R}T
+? P V T
+
+# 69 Quantity of Heat
+@ Q=mcT
+? m c T
+
+# 70 Coulomb's Law
+@ F=(1/4π{ε0})×Qq/r²
+? Q q r
+
+# 71 Magnetic Force
+@ F=iBℓsin θ
+? i B ℓ θ
+
+# 72 Resistance of a Conductor
+@ R=ρℓ/S
+? ρ ℓ S
+
+# 73 Frequency of Electric Oscillation
+@ f=1/2π√(LC)
+? L C
+
+# 74 Average Gaseous Molecular Speed
+@ v=√(3{R}T/M)
+? T M
+
+# 75 Electronic Kinetic Energy in Magnetic Field
+@ T=q²B²R²/2m
+? q B R m
+
+# 76 Strength of Electric Field
+@ E=Q/4π{ε0}r²
+? Q r
+
+# 77 Energy Density Stored in Electrostatic Field (1)
+@ W=ED/2
+? E D
+
+# 78 Energy Density Stored in Electrostatic Field (2)
+@ W=εE²/2
+? ε E
+
+# 79 Energy Stored in Electrostatic Capacity (1)
+@ W=CV²/2
+? C V
+
+# 80 Energy Stored in Electrostatic Capacity (2)
+@ W=Q²/2C
+? Q C
+
+# 81 Energy Stored in Electrostatic Capacity (3)
+@ W=QV/2
+? Q V
+
+# 82 Force Exerting on Magnetic Pole
+@ F=mH
+? m H
+
+# 83 Magnetic Energy of Inductance
+@ W=LI²/2
+? L I
+
+# 84 Electrostatic Capacity between Parallel Plates
+@ C=εS/d
+? ε S d
+
+# 85 Impedance in LR Series Circuit
+@ Z=√(R²+(2πfL)²)
+? R f L
+
+# 86 Impedance in RC Series Circuit
+@ Z=√(R²+1/(2πfC)²)
+? R f C
+
+# 87 Composite Reactance in LC Series Circuit
+@ X=2πfL-1/2πfC
+? f L C
+
+# 88 Impedance in LRC Series Circuit
+@ Z=√(R²+(2πfL-1/2πfC)²)
+? R f L C
+
+# 89 Impedance in LRC Parallel Circuit
+@ Z=1/√((1/R)²+(2πfC-1/2πfL)²)
+? R f C L
+
+# 90 Series Resonance Circuit
+@ Zʀ=R
+? R
+@ Zₓ=2πfL-1/2πfC
+? f L C
+
+# 91 Parallel Resonance Circuit
+@ Yʀ=1/R
+? R
+@ Yₓ=2πfC-1/2πfL
+? f C L
+
+# 92 Power Factor
+@ φ=cos⁻¹ (R/Z)
+? R Z
+
+# 93 Joule's Law (1)
+@ P=RI²
+? R I
+
+# 94 Joule's Law (2)
+@ P=V²/R
+? V R
+
+# 95 Induced Electromotive Force
+@ Vₑ=vBℓ
+? v B ℓ
+
+# 96 Voltage Gain
+@ Aᵥ=20log (V₂/V₁)
+? V₂ V₁
+
+# 97 Current Gain
+@ Aᵢ=20log (I₂/I₁)
+? I₂ I₁
+
+# 98 Power Gain
+@ Aᴘ=10log (P₂/P₁)
+? P₂ P₁
+
+# 99 Δ → Y conversion
+@ R₄=R₁R₂/(R₁+R₂+R₃)
+? R₁ R₂ R₃
+@ R₅=R₂R₃/(R₁+R₂+R₃)
+@ R₆=R₃R₁/(R₁+R₂+R₃)
+
+# 100 Y → Δ Conversion
+@ R₁=(R₄R₅+R₅R₆+R₆R₄)/R₅
+? R₄ R₅ R₆
+@ R₂=(R₄R₅+R₅R₆+R₆R₄)/R₆
+@ R₃=(R₄R₅+R₅R₆+R₆R₄)/R₄
+
+# 101 Minimum Loss Matching
+@ R₁=Z₀√(1-Z₁/Z₀)
+? Z₀ Z₁
+@ R₂=Z₁/√(1-Z₁/Z₀)
+@ Lₘ=20log (√(Z₀/Z₁)+√(Z₀/Z₁-1))
+
+# 102 Change in Terminal Voltage of R in RC Series Circuit
+@ Vʀ=Ve^(-t/CR)
+? V t C R
+
+# 103 Probability Function of Binomial Distribution
+@ Pₓ=nCx×P^x×(1-P)^(n-x)
+? n x P
+= Pₓ=n!/(x!(n-x)!)×P^x×(1-P)^(n-x)
+
+# 104 Probability Function of Poisson's Distribution
+@ Pₓ=(μ^x×e^-μ)/x!
+? μ x
+
+# 105 Probability Function of Geometric Distribution
+@ Pₓ=(1-P)^x×P
+? P x
+
+# 106 Probability Function of Hypergeometric Distribution
+@ Pₓ=kCx×(N-k)C(n-x)/NCn
+? k x N n
+= Pₓ=k!/(x!(k-x)!)×(N-k)!/((n-x)!(N-k-n+x)!)/(N!/(n!(N-n)!))
+
+# 107 Probability Function of Exponential Distribution
+@ y=λe^(-λx)
+? λ x
+
+# 108 Probability Function of Uniform Distribution
+@ y=1/(b-a)
+? b a
+
+# 109 Normal Distribution (Probability Density Function)
+@ y=(1/(√(2π)×σ))×e^(-(x-μ)²/(2σ²))
+? σ x μ
+
+# 110 Normal Probability Function
+@ P(x)  Q(x)
+? x
+= t=1/(1+0.2316419×Abs x):s=t×(-1.821255978+t×1.330274429)⌟s=t×(1.78147937+s)⌟s=t×(-0.356563782+s)⌟s=t×(0.31938153+s)⌟Pₓ=e^(-x²/2)/√(2π)×s:Qₓ=0.5-Pₓ
+
+# 111 Deviation
+@ y=(x-xᴀ)×10/σ+50
+? x xᴀ σ
+
+# 112 Tension and Compression
+@ λ=σℓ/E
+? σ ℓ E
+
+# 113 Shearing Stress (1)
+@ τ=P/A
+? P A
+
+# 114 Shearing Stress (2)
+@ τ=Gγ
+? G γ
+
+# 115 Enthalpy
+@ i=u+Pv/J
+? u P v J
+
+# 116 Efficiency of Carnot's Cycle (1)
+@ η=(Q₁-Q₂)/Q₁
+? Q₁ Q₂
+
+# 117 Efficiency of Carnot's Cycle (2)
+@ η=(T₁-T₂)/T₁
+? T₁ T₂
+
+# 118 Bernoulli's Theorem (1)
+@ P/γ+v²/2{g}+Z=Constant
+? P₁ v₁ v₂ γ Z₁ Z₂
+= P₂=P₁+γ((v₁²-v₂²)/(2{g})+Z₁-Z₂)
+
+# 119 Bernoulli's Theorem (2)
+@ P/γ+v²/2{g}+Z=Constant
+? P₁ P₂ γ v₁ Z₁ Z₂
+= v₂=√(2{g}×(P₁-P₂)/γ+v₁²+2{g}×(Z₁-Z₂))
+
+# 120 Bernoulli's Theorem (3)
+@ P/γ+v²/2{g}+Z=Constant
+? P₁ P₂ γ v₁ v₂ Z₁
+= Z₂=(P₁-P₂)/γ+(v₁²-v₂²)/(2{g})+Z₁
+
+# 121 Equation of Continuity (1)
+@ A₁v₁ρ₁=A₂v₂ρ₂=Constant
+? A₁ v₁ ρ₁ A₂ ρ₂
+= v₂=A₁v₁ρ₁/(A₂ρ₂)
+
+# 122 Equation of Continuity (2)
+@ A₁v₁ρ₁=A₂v₂ρ₂=Constant
+? A₁ v₁ ρ₁ v₂ ρ₂
+= A₂=A₁v₁ρ₁/(v₂ρ₂)
+
+# 123 Module (1)
+@ M=D/Z
+? D Z
+
+# 124 Module (2)
+@ M=P/π
+? P
+
+# 125 Module (3)
+@ D₂=D₁Z₂/Z₁
+? D₁ Z₂ Z₁
+
+# 126 Module (4)
+@ D=PZ/π
+? P Z
+
+# 127 Reynold's Number
+@ R=uℓ/ν
+? u ℓ ν
+
+# 128 Calculations Using a Stadia
+@ S=Kℓ(cos α)²+Ccos α
+? K ℓ α C
+@ h=(1/2)Kℓsin 2α+Csin α

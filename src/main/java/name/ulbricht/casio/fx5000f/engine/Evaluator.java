@@ -34,13 +34,17 @@ final class Evaluator {
 
         /// Returns a new pseudorandom number from 0.000 to 0.999.
         BigDecimal random();
+
+        /// Returns the value of a variable.
+        BigDecimal variable(String name);
     }
 
     /// The result of a calculation.
     ///
     /// @param value  the value
-    /// @param memory the constant memory the value is stored in, or -1
-    record Result(BigDecimal value, int memory) {
+    /// @param memory   the constant memory the value is stored in, or -1
+    /// @param variable the variable the value is assigned to, or `null`
+    record Result(BigDecimal value, int memory, String variable) {
     }
 
     private static final int NUMERIC_STACK = 8;
@@ -84,7 +88,64 @@ final class Evaluator {
     /// @throws CalculationException if the calculation fails
     static Result evaluate(final List<Step> steps, final int from, final int to, final Context context)
             throws CalculationException {
-        return new Evaluator(context).run(lex(steps, from, to, context));
+        final var start = assignment(steps, from, to);
+        final var result = new Evaluator(context).run(lex(steps, start, to, context));
+        return start == from ? result : new Result(result.value(), result.memory(), name(steps, from));
+    }
+
+    /// Returns the index of the expression of a calculation: after `name=` if it starts with an
+    /// assignment, else `from`.
+    private static int assignment(final List<Step> steps, final int from, final int to) {
+        if (from < to && steps.get(from) instanceof Letter) {
+            final var end = nameEnd(steps, from, to);
+            if (end < to && steps.get(end) == Token.EQUALS) {
+                return end + 1;
+            }
+        }
+        return from;
+    }
+
+    /// Returns the variables a calculation reads, in the order of their first appearance; the
+    /// variable an assignment writes is not included unless the expression reads it.
+    ///
+    /// @param steps the input line
+    /// @param from  index of the first step of the calculation
+    /// @param to    index after the last step of the calculation
+    /// @return the names of the variables
+    static List<String> variables(final List<Step> steps, final int from, final int to) {
+        final var names = new ArrayList<String>();
+        var i = assignment(steps, from, to);
+        while (i < to) {
+            if (steps.get(i) instanceof Letter) {
+                final var name = name(steps, i);
+                if (!names.contains(name)) {
+                    names.add(name);
+                }
+                i = nameEnd(steps, i, to);
+            } else {
+                i++;
+            }
+        }
+        return names;
+    }
+
+    /// Returns the name of the variable starting at a letter: the letter and its index digits.
+    static String name(final List<Step> steps, final int i) {
+        final var name = new StringBuilder();
+        final var end = nameEnd(steps, i, steps.size());
+        for (var j = i; j < end; j++) {
+            name.append(steps.get(j).text());
+        }
+        return name.toString();
+    }
+
+    /// Returns the index after the name of the variable starting at a letter.
+    private static int nameEnd(final List<Step> steps, final int i, final int to) {
+        var j = i + 1;
+        while (j < to && steps.get(j) instanceof final Token t && t.kind() == Token.Kind.INDEX) {
+            j++;
+        }
+        return j;
     }
 
     private Result run(final List<Lexeme> lexemes) throws CalculationException {
@@ -164,7 +225,7 @@ final class Evaluator {
                         }
                     }
                     final var memory = lexeme.kind() == Kind.STORE ? lexeme.value().intValueExact() : -1;
-                    return new Result(this.values.pop(), memory);
+                    return new Result(this.values.pop(), memory, null);
                 }
                 default -> throw new IllegalStateException(lexeme.kind().name());
             }
@@ -233,6 +294,11 @@ final class Evaluator {
         var i = from;
         while (i < to) {
             final var step = steps.get(i);
+            if (step instanceof Letter) {
+                lexemes.add(new Lexeme(Kind.OPERAND, null, context.variable(name(steps, i)), i));
+                i = nameEnd(steps, i, to);
+                continue;
+            }
             if (step instanceof final Literal literal) {
                 lexemes.add(new Lexeme(Kind.NUMBER, null, literal.value(), i));
                 i++;
@@ -269,7 +335,7 @@ final class Evaluator {
                         case ANS -> context.answer();
                         case RANDOM -> context.random();
                         case CONSTANT_MEMORY -> context.constant(memoryIndex(steps, ++i, to));
-                        default -> throw new IllegalStateException(token.name());
+                        default -> token.constant();
                     };
                     lexemes.add(new Lexeme(Kind.OPERAND, token, value, start));
                     i++;

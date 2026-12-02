@@ -69,13 +69,26 @@ Click the keys with the mouse, or use the PC keyboard:
 Angle unit, display format, the constant memories K0–K9 and the answer memory are kept between runs,
 like the battery-backed memory of the original.
 
+## Built-in formulas
+
+Enter the number of a formula (1 to 128) and press `FMLA`; `FMLA` alone moves to the next formula,
+`SHIFT FMLA` to the previous one. The calculator asks for each variable (`a?`) and shows its current
+value; type a new value and press `EXE`, or just `EXE` to keep it. Results are labelled with their
+variable (`x=`); `Disp` and ◄ mean that further results follow on `EXE`. `SHIFT ◀` (LOOK) switches
+between the formula and the value being typed, the cursor keys shift a long formula, `MODE 1` or `AC`
+cancels it. The scientific constants are entered with `ALPHA ln` followed by `1`–`9`, `+`, `−`, `×`
+or `÷`.
+
+The formulas, their programs and the order of the prompts follow the formula library of the owner's
+manual; every worked example of the manual is part of the tests.
+
 ## Status
 
-Manual calculations in the COMP mode work. Planned in this order:
+Manual calculations in the COMP mode and the built-in formulas work. Planned in this order:
 
 1. Decimal arithmetic, scientific functions and the COMP mode with memories and answer memory (done)
 2. Case, keyboard and LCD drawn in JavaFX; mouse and PC keyboard input; permanent memory (done)
-3. The 128 built-in formulas
+3. The 128 built-in formulas (done)
 4. User formulas (WRT and PCL modes) and scientific constants
 5. Base-n calculations, standard deviation (SD) and regression (LR)
 

@@ -52,6 +52,10 @@ final class Lcd {
     private static final double EXPONENT_HEIGHT = 50;
     private static final int POSITIONS = 10;
     private static final double SLANT = 0.08;
+    private static final double LABEL_X = 30;
+    private static final double LABEL_Y = 168;
+    private static final double LABEL_PITCH = 5.2;
+    private static final double LABEL_DOT = 4.4;
 
     /// Indicators with their position from the left; boxed ones are drawn inverted.
     private static final Map<Indicator, Double> INDICATOR_X = Map.ofEntries(
@@ -79,6 +83,11 @@ final class Lcd {
         g.setFill(INK);
         drawUpper(g, calculator, blink);
         drawIndicators(g, calculator);
+        drawLabel(g, calculator.label());
+        if (calculator.indicators().contains(Indicator.DISP)) {
+            // more results follow
+            drawCharacter(g, '◀', 0, LABEL_Y, LABEL_PITCH, LABEL_DOT);
+        }
         final var lower = calculator.lower();
         if (lower != null) {
             drawMantissa(g, lower.mantissa());
@@ -86,19 +95,24 @@ final class Lcd {
         }
     }
 
+    /// Draws the name of a variable with `?` or `=` in the small dot matrix field of the lower line.
+    private static void drawLabel(final GraphicsContext g, final String label) {
+        for (var i = 0; i < label.length(); i++) {
+            drawCharacter(g, label.charAt(i), LABEL_X + i * (DotFont.COLUMNS + 1) * LABEL_PITCH, LABEL_Y,
+                    LABEL_PITCH, LABEL_DOT);
+        }
+    }
+
     private void drawUpper(final GraphicsContext g, final Calculator calculator, final boolean blink) {
         final var text = calculator.upper();
         final var cursor = calculator.cursor();
         if (cursor < 0) {
-            this.offset = 0;
+            this.offset = calculator.upperOffset();
         } else {
             this.offset = Math.min(this.offset, cursor);
             this.offset = Math.max(this.offset, cursor - (CHARACTERS - 1));
         }
         this.offset = Math.max(0, Math.min(this.offset, Math.max(0, text.length() - CHARACTERS + 1)));
-        if (cursor < 0 && text.length() <= CHARACTERS) {
-            this.offset = 0;
-        }
         for (var i = 0; i < CHARACTERS; i++) {
             final var index = this.offset + i;
             final var x = UPPER_X + i * CELL;

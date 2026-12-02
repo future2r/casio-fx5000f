@@ -122,6 +122,46 @@ final class DotFont {
             ◢ 00 01 03 07 0F 1F 00
             ⌟ 00 01 01 01 1F 00 00
             ■ 1F 1F 1F 1F 1F 1F 1F
+            ◀ 02 06 0E 1E 0E 06 02
+            Π 1F 11 11 11 11 11 11
+            α 00 00 0D 12 12 12 0D
+            γ 00 00 11 0A 04 04 04
+            ε 00 00 0E 10 0C 10 0E
+            η 00 00 16 19 11 11 01
+            θ 0E 11 11 1F 11 11 0E
+            λ 08 04 04 0A 0A 11 11
+            μ 00 00 11 11 13 1D 10
+            ν 00 00 11 11 12 14 18
+            ρ 00 00 0E 11 11 1E 10
+            σ 00 00 0F 12 12 12 0C
+            τ 00 00 1F 04 04 04 03
+            φ 04 04 0E 15 15 0E 04
+            ω 00 00 0A 11 15 15 0A
+            ℓ 06 09 09 0A 0C 08 07
+            ʸ 0A 0A 06 02 0C 00 00
+            ᴀ 00 00 0E 11 1F 11 11
+            ᴄ 00 00 0F 10 10 10 0F
+            ᴘ 00 00 1E 11 1E 10 10
+            ʀ 00 00 1E 11 1E 12 11
+            ₀ 00 00 00 0E 0A 0A 0E
+            ₁ 00 00 00 04 0C 04 0E
+            ₂ 00 00 00 0E 06 08 0E
+            ₃ 00 00 00 0E 06 02 0E
+            ₄ 00 00 00 0A 0E 02 02
+            ₅ 00 00 00 0E 0C 02 0C
+            ₆ 00 00 00 08 0E 0A 0E
+            ₇ 00 00 00 0E 02 04 04
+            ₈ 00 00 00 0E 0E 0A 0E
+            ₉ 00 00 00 0E 0A 0E 02
+            ᵢ 00 00 00 04 00 04 04
+            ᵥ 00 00 00 00 0A 0A 04
+            ₑ 00 00 00 0E 0E 08 06
+            ₓ 00 00 00 00 0A 04 0A
+            ₖ 00 00 00 08 0A 0C 0A
+            ₘ 00 00 00 00 1A 15 15
+            ₚ 00 00 00 0C 0A 0C 08
+             02 06 1A 02 07 00 00
+             00 00 0E 1B 1F 18 0F
             """;
 
     private static final Map<Character, int[]> FONT = new HashMap<>();
@@ -147,6 +187,11 @@ final class DotFont {
     /// @return seven rows, bit 4 being the leftmost column
     static int[] glyph(final char c) {
         return FONT.getOrDefault(c, FONT.get('?'));
+    }
+
+    /// Tells whether the font has a character.
+    static boolean has(final char c) {
+        return FONT.containsKey(c);
     }
 
     /// Tells whether a dot of a character is set.

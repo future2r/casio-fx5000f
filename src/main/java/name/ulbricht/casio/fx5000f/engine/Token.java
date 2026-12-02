@@ -1,5 +1,7 @@
 package name.ulbricht.casio.fx5000f.engine;
 
+import java.math.BigDecimal;
+
 /// The fixed steps of the input line, each with its text on the upper display.
 public enum Token implements Step {
 
@@ -51,6 +53,27 @@ public enum Token implements Step {
     /// Superscript digit 9.
     SUPERSCRIPT_9("⁹", Kind.SUPERSCRIPT),
 
+    /// Index digit 0 of a variable name, entered with `ALPHA log`.
+    INDEX_0("₀", Kind.INDEX),
+    /// Index digit 1.
+    INDEX_1("₁", Kind.INDEX),
+    /// Index digit 2.
+    INDEX_2("₂", Kind.INDEX),
+    /// Index digit 3.
+    INDEX_3("₃", Kind.INDEX),
+    /// Index digit 4.
+    INDEX_4("₄", Kind.INDEX),
+    /// Index digit 5.
+    INDEX_5("₅", Kind.INDEX),
+    /// Index digit 6.
+    INDEX_6("₆", Kind.INDEX),
+    /// Index digit 7.
+    INDEX_7("₇", Kind.INDEX),
+    /// Index digit 8.
+    INDEX_8("₈", Kind.INDEX),
+    /// Index digit 9.
+    INDEX_9("₉", Kind.INDEX),
+
     /// Addition.
     PLUS("+", Kind.BINARY),
     /// Subtraction.
@@ -60,14 +83,14 @@ public enum Token implements Step {
     /// Division.
     DIVIDE("/", Kind.BINARY),
     /// Power `x^y`.
-    POWER("^", Kind.BINARY),
+    POWER("xʸ", Kind.BINARY),
     /// Root `x ˣ√ y`, the x-th root of y.
     ROOT("ˣ√", Kind.BINARY),
 
     /// Square.
     SQUARE("²", Kind.POSTFIX),
-    /// Reciprocal.
-    RECIPROCAL("⁻¹", Kind.POSTFIX),
+    /// Reciprocal; its display character U+E000 is the superscript -1 of the dot matrix font.
+    RECIPROCAL("", Kind.POSTFIX),
     /// Factorial.
     FACTORIAL("!", Kind.POSTFIX),
     /// The preceding value is in degrees.
@@ -90,7 +113,7 @@ public enum Token implements Step {
     /// Power of ten.
     TEN_POWER("10^", Kind.PREFIX),
     /// Power of e.
-    E_POWER("e^", Kind.PREFIX),
+    E_POWER("", Kind.PREFIX),
     /// Sine.
     SIN("sin ", Kind.PREFIX),
     /// Cosine.
@@ -98,11 +121,11 @@ public enum Token implements Step {
     /// Tangent.
     TAN("tan ", Kind.PREFIX),
     /// Arc sine.
-    ASIN("sin⁻¹ ", Kind.PREFIX),
+    ASIN("sin ", Kind.PREFIX),
     /// Arc cosine.
-    ACOS("cos⁻¹ ", Kind.PREFIX),
+    ACOS("cos ", Kind.PREFIX),
     /// Arc tangent.
-    ATAN("tan⁻¹ ", Kind.PREFIX),
+    ATAN("tan ", Kind.PREFIX),
     /// Hyperbolic sine.
     SINH("sinh ", Kind.PREFIX),
     /// Hyperbolic cosine.
@@ -110,11 +133,11 @@ public enum Token implements Step {
     /// Hyperbolic tangent.
     TANH("tanh ", Kind.PREFIX),
     /// Inverse hyperbolic sine.
-    ASINH("sinh⁻¹ ", Kind.PREFIX),
+    ASINH("sinh ", Kind.PREFIX),
     /// Inverse hyperbolic cosine.
-    ACOSH("cosh⁻¹ ", Kind.PREFIX),
+    ACOSH("cosh ", Kind.PREFIX),
     /// Inverse hyperbolic tangent.
-    ATANH("tanh⁻¹ ", Kind.PREFIX),
+    ATANH("tanh ", Kind.PREFIX),
     /// Absolute value.
     ABS("Abs ", Kind.PREFIX),
 
@@ -131,6 +154,40 @@ public enum Token implements Step {
     RANDOM("Ran#", Kind.OPERAND),
     /// A constant memory; followed by its number 0 to 9.
     CONSTANT_MEMORY("K", Kind.OPERAND),
+
+    /// A blank, entered with `ALPHA FMLA`; it only separates parts of a formula's display.
+    SPACE(" ", Kind.SPACE),
+
+    /// Assigns the result of the calculation that follows to the variable before it.
+    EQUALS("=", Kind.EQUALS),
+
+    /// Scientific constant: speed of light in vacuum, m/s.
+    LIGHT_SPEED("c", "299792458"),
+    /// Scientific constant: Planck's constant, J·s.
+    PLANCK("h", "6.626176E-34"),
+    /// Scientific constant: gravitational constant, N·m²/kg².
+    GRAVITATION("G", "6.672E-11"),
+    /// Scientific constant: elementary charge, C.
+    ELEMENTARY_CHARGE("e", "1.6021892E-19"),
+    /// Scientific constant: electron rest mass, kg.
+    ELECTRON_MASS("me", "9.109534E-31"),
+    /// Scientific constant: atomic mass unit, kg.
+    ATOMIC_MASS("u", "1.6605655E-27"),
+    /// Scientific constant: Avogadro constant, 1/mol.
+    AVOGADRO("Nᴀ", "6.022045E23"),
+    /// Scientific constant: Boltzmann constant, J/K.
+    BOLTZMANN("k", "1.380662E-23"),
+    /// Scientific constant: molar volume of ideal gas at s.t.p., m³/mol.
+    MOLAR_VOLUME("Vm", "0.02241383"),
+    /// Scientific constant: acceleration of free fall, m/s².
+    FREE_FALL("g", "9.80665"),
+    /// Scientific constant: molar gas constant, J/(mol·K).
+    GAS_CONSTANT("R", "8.31441"),
+    /// Scientific constant: permittivity of vacuum, F/m.
+    PERMITTIVITY("ε₀", "8.854187818E-12"),
+    /// Scientific constant: permeability of vacuum, H/m: 4π×10⁻⁷ with the internal 12 digits (the
+    /// manual's table shows 10).
+    PERMEABILITY("μ₀", "1.25663706144E-6"),
 
     /// Stores the result of the preceding calculation in the memory that follows.
     STORE("→", Kind.STORE),
@@ -167,6 +224,8 @@ public enum Token implements Step {
         NUMBER_PART,
         /// A digit of a superscript exponent.
         SUPERSCRIPT,
+        /// An index digit of a variable name.
+        INDEX,
         /// A binary operator.
         BINARY,
         /// A function written after its argument.
@@ -179,6 +238,10 @@ public enum Token implements Step {
         CLOSE,
         /// A value such as π or a memory.
         OPERAND,
+        /// The equals sign of an assignment.
+        EQUALS,
+        /// A blank.
+        SPACE,
         /// The store arrow.
         STORE,
         /// Separator between calculations.
@@ -189,10 +252,26 @@ public enum Token implements Step {
 
     private final String text;
     private final Kind kind;
+    private final BigDecimal value;
 
     Token(final String text, final Kind kind) {
         this.text = text;
         this.kind = kind;
+        this.value = null;
+    }
+
+    /// Creates a scientific constant.
+    Token(final String text, final String value) {
+        this.text = text;
+        this.kind = Kind.OPERAND;
+        this.value = new BigDecimal(value);
+    }
+
+    /// Returns the value of a scientific constant.
+    ///
+    /// @return the value, or `null` if the token is no scientific constant
+    public BigDecimal constant() {
+        return this.value;
     }
 
     @Override
@@ -215,6 +294,7 @@ public enum Token implements Step {
         return switch (this.kind) {
             case DIGIT -> ordinal() - DIGIT_0.ordinal();
             case SUPERSCRIPT -> ordinal() - SUPERSCRIPT_0.ordinal();
+            case INDEX -> ordinal() - INDEX_0.ordinal();
             default -> throw new IllegalStateException(name() + " is no digit");
         };
     }
@@ -225,6 +305,14 @@ public enum Token implements Step {
     /// @return the token
     public static Token digit(final int digit) {
         return values()[DIGIT_0.ordinal() + digit];
+    }
+
+    /// Returns the index token for a digit.
+    ///
+    /// @param digit 0 to 9
+    /// @return the token
+    public static Token index(final int digit) {
+        return values()[INDEX_0.ordinal() + digit];
     }
 
     /// Returns the superscript token for a digit.

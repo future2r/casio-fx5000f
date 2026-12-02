@@ -47,6 +47,16 @@ Features and controls: `README.md`.
   An operator after a result continues with the displayed value (`Formatter.literal`).
 - Evaluation (`Evaluator`) works with a numeric stack of 8 and an operation stack of 20 levels like the
   original; errors point at the step that triggered the failing operation.
+- Built-in formulas: `src/main/resources/.../engine/formulas.txt`, format in its header comment of
+  `FormulaLibrary` and in `Documentation/spec/library-format.md`; formulas are written in the display
+  characters and parsed by `ProgramParser` (constants in braces, indices as `₀`–`₉`, `⁻¹`/`^`/`e^` are
+  normalized to the single-cell display characters U+E000, `xʸ` and U+E001). Each part has a display,
+  prompted variables in the manual's order and a program; a `:`-separated statement shows a result,
+  `⌟` hides it.
+- `FormulaExamplesTest` replays every formula example of the manual from
+  `src/test/resources/.../engine/formula-examples.txt` (one line per printed display; results may
+  differ by ±1 in the last digit, the precision the manual states).
+- Every character shown on the upper display needs a glyph in `DotFont` (`DotFontTest` checks it).
 - The case, keys and LCD are drawn in JavaFX on one canvas (`ui.CalculatorView`); the photo is only a
   template and must never be shipped. Coordinates are photo pixels of the case (1206 × 2178, `CaseLayout`);
   key labels use the markup described in `KeySpec`. The upper LCD line uses the 5×7 font in `DotFont`.
