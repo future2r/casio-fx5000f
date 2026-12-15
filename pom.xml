@@ -6,7 +6,7 @@
 
     <groupId>name.ulbricht</groupId>
     <artifactId>casio-fx5000f</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1-SNAPSHOT</version>
 
     <name>Casio fx-5000F</name>
     <description>Simulation of the CASIO fx-5000F scientific formula calculator (1987)</description>
@@ -31,7 +31,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <project.build.outputTimestamp>2026-12-15T12:27:01Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-15T12:27:29Z</project.build.outputTimestamp>
 
         <!-- Java -->
         <maven.compiler.release>27</maven.compiler.release>
@@ -75,7 +75,7 @@
         <jlink.options>"--add-options=${jvm.options}"</jlink.options>
         <app.name>Casio fx-5000F</app.name>
         <!-- jpackage accepts only numeric versions -->
-        <app.version>1.0.0</app.version>
+        <app.version>1.0.1</app.version>
         <!-- jpackage icon arguments, set in the platform profiles of projects with an icon; empty: the Java icon -->
         <app.icon.args/>
         <!-- the files of the application folder that the ZIP marks as executable (Ant patterns, comma-separated) -->
