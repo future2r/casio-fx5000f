@@ -49,8 +49,8 @@ class PowerTest extends CalculatorTestSupport {
         calculator().switchPower(true);
         assertEquals("", calculator().upper());
         assertEquals("", calculator().label());
-        // the value already entered is kept in the variable
-        displaysPrompt("FMLA", "a?", "2.");
+        // the formula starts again without the value already entered
+        displaysPrompt("FMLA", "a?", "0.");
     }
 
     @Test

@@ -1,15 +1,21 @@
 package name.ulbricht.casio.fx5000f.engine;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.List;
 
 import name.ulbricht.casio.fx5000f.math.DecimalMath;
 import name.ulbricht.casio.fx5000f.math.Precision;
 
-/// Reads a number from the input line: digits with at most one decimal point, optionally followed by
+/// Reads a number from the input line: digits with at most one decimal point, of which the first 10
+/// significant ones count, optionally followed by
 /// `E` and an exponent of one or two digits with an optional sign, or a sexagesimal value of up to
 /// three parts, each ended by `°` (degrees, minutes, seconds).
 final class NumberReader {
+
+    /// Only 10 digits of a mantissa can be entered; further digits have no effect.
+    private static final MathContext ENTRY = new MathContext(Precision.DISPLAY_DIGITS, RoundingMode.DOWN);
 
     private static final int EXPONENT_DIGITS = 2;
     private static final int SEXAGESIMAL_PARTS = 3;
@@ -82,7 +88,7 @@ final class NumberReader {
         if (digits.toString().equals(".")) {
             throw new CalculationException(ErrorType.SYNTAX, this.position - 1);
         }
-        return new BigDecimal(digits.toString());
+        return new BigDecimal(digits.toString()).round(ENTRY);
     }
 
     private int exponent() throws CalculationException {
@@ -113,7 +119,8 @@ final class NumberReader {
         var unit = BigDecimal.ONE;
         for (var part = 1; part <= SEXAGESIMAL_PARTS; part++) {
             if (part > 1) {
-                if (!(peek() instanceof final Token token && token.kind() == Token.Kind.DIGIT)) {
+                if (!(peek() instanceof final Token token
+                        && (token.kind() == Token.Kind.DIGIT || token == Token.POINT))) {
                     break;
                 }
                 unit = unit.multiply(SIXTY);

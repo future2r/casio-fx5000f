@@ -9,10 +9,9 @@ import java.util.List;
 /// assignments separated by `:` whose results are shown one after another.
 ///
 /// @param number the number, 1 to 128
-/// @param title  the title from the owner's manual
 /// @param parts  the parts, executed in turn
 /// @param cyclic whether the first part follows the last one
-public record BuiltInFormula(int number, String title, List<Part> parts, boolean cyclic) {
+public record BuiltInFormula(int number, List<Part> parts, boolean cyclic) {
 
     /// A part of a formula.
     ///

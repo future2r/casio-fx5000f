@@ -17,9 +17,6 @@ public final class Precision {
     /// Rounding to the internal precision.
     public static final MathContext INTERNAL = new MathContext(INTERNAL_DIGITS, RoundingMode.HALF_UP);
 
-    /// Rounding to the displayed precision.
-    public static final MathContext DISPLAY = new MathContext(DISPLAY_DIGITS, RoundingMode.HALF_UP);
-
     /// The smallest value that is out of range: 10¹⁰⁰.
     private static final BigDecimal OVERFLOW = BigDecimal.ONE.movePointRight(100);
 
@@ -44,6 +41,17 @@ public final class Precision {
             return BigDecimal.ZERO;
         }
         return rounded.stripTrailingZeros();
+    }
+
+    /// Rounds an internal value to fewer significant digits for the display. A value that rounding would
+    /// lift to 10¹⁰⁰, which the two-digit exponent cannot show, is cut off instead.
+    ///
+    /// @param x      an internal value
+    /// @param digits the number of significant digits
+    /// @return the rounded value
+    public static BigDecimal round(final BigDecimal x, final int digits) {
+        final var rounded = x.round(new MathContext(digits, RoundingMode.HALF_UP));
+        return rounded.abs().compareTo(OVERFLOW) < 0 ? rounded : x.round(new MathContext(digits, RoundingMode.DOWN));
     }
 
     /// Returns the exponent of a number in scientific notation: `x = m × 10^e` with `1 <= |m| < 10`.

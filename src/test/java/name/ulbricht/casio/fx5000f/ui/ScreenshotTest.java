@@ -30,7 +30,7 @@ class ScreenshotTest {
     private static final String README_SCENE = "DIGIT_6 DIGIT_2 FMLA DIGIT_5 DIGIT_2 DIGIT_2 EXE "
             + "DIGIT_3 DIGIT_4 DIGIT_0 EXE DIGIT_8 EXE DIGIT_1 DIGIT_2 EXE";
 
-    /// Key sequences in the notation of the engine tests: names of [Key] or numbers.
+    /// Key sequences: names of [Key], or `OFF` to switch the calculator off.
     private static final Map<String, String> SCENES = new LinkedHashMap<>();
 
     static {

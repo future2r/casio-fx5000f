@@ -8,36 +8,20 @@ import java.util.Locale;
 public enum Radix {
 
     /// Binary, 10 digits.
-    BINARY(2, 10, "b"),
+    BINARY(2, 10),
     /// Octal, 10 digits.
-    OCTAL(8, 30, "o"),
+    OCTAL(8, 30),
     /// Decimal, 10 digits with sign.
-    DECIMAL(10, 32, "d"),
+    DECIMAL(10, 32),
     /// Hexadecimal, 8 digits.
-    HEXADECIMAL(16, 32, "h");
+    HEXADECIMAL(16, 32);
 
     private final int base;
     private final int bits;
-    private final String symbol;
 
-    Radix(final int base, final int bits, final String symbol) {
+    Radix(final int base, final int bits) {
         this.base = base;
         this.bits = bits;
-        this.symbol = symbol;
-    }
-
-    /// Returns the base.
-    ///
-    /// @return 2, 8, 10 or 16
-    public int base() {
-        return this.base;
-    }
-
-    /// Returns the indicator of the number system on the display.
-    ///
-    /// @return `b`, `o`, `d` or `h`
-    public String symbol() {
-        return this.symbol;
     }
 
     private long min() {
@@ -49,10 +33,7 @@ public enum Radix {
     }
 
     /// Tells whether a value can be shown in this number system.
-    ///
-    /// @param value the value
-    /// @return `true` if it fits the digits of the number system
-    public boolean fits(final long value) {
+    private boolean fits(final long value) {
         return value >= min() && value <= max();
     }
 
@@ -81,6 +62,7 @@ public enum Radix {
     /// @return the value
     /// @throws NumberFormatException if a digit is not valid in this number system or there are too
     ///                               many digits
+    /// @throws ArithmeticException   if a decimal value is too large
     public long parse(final String digits) {
         final var maxDigits = this == HEXADECIMAL ? 8 : 10;
         if (digits.isEmpty() || digits.length() > maxDigits) {
@@ -89,7 +71,7 @@ public enum Radix {
         final var pattern = Long.parseLong(digits, this.base);
         if (this == DECIMAL) {
             if (pattern > max()) {
-                throw new NumberFormatException(digits);
+                throw new ArithmeticException(digits);
             }
             return pattern;
         }

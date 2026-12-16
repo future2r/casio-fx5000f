@@ -9,7 +9,7 @@ public enum ErrorType {
     MATH("Ma ERROR"),
     /// More than 8 pending values or 20 pending operations.
     STACK("Stk ERROR"),
-    /// More than 16 different variables in one formula.
+    /// More than 16 different variables in a formula.
     MEMORY("Mem ERROR");
 
     private final String message;

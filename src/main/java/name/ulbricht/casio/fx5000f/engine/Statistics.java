@@ -86,7 +86,7 @@ final class Statistics {
     BigDecimal estimate(final Token token, final BigDecimal value) {
         return Precision.internal(switch (token) {
             case ESTIMATE_X -> divide(subtract(value, regressionA()), regressionB());
-            case ESTIMATE_Y -> Precision.internal(regressionA().add(multiply(regressionB(), value)));
+            case ESTIMATE_Y -> regressionA().add(multiply(regressionB(), value));
             default -> throw new IllegalArgumentException(token + " is no estimate");
         });
     }
@@ -140,9 +140,10 @@ final class Statistics {
     /// `sqrt((Σx² - (Σx)²/n) / divisor)`.
     private BigDecimal deviation(final BigDecimal sum, final BigDecimal sumOfSquares, final BigDecimal divisor) {
         final var squares = subtract(sumOfSquares, divide(multiply(sum, sum), n()));
-        final var variance = divide(squares, divisor);
-        // rounding may leave a tiny negative variance for equal data
-        return DecimalMath.sqrt(variance.signum() < 0 ? BigDecimal.ZERO : variance);
+        // rounding may leave a tiny negative sum for equal data
+        final var noise = sumOfSquares.movePointLeft(Precision.DISPLAY_DIGITS);
+        return DecimalMath.sqrt(divide(squares.negate().compareTo(noise) > 0 || squares.signum() > 0
+                ? squares : BigDecimal.ZERO, divisor));
     }
 
     // Each operation is rounded to the internal precision, as the calculator does.

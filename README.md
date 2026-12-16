@@ -64,6 +64,7 @@ Click the keys with the mouse, or use the PC keyboard:
 | `:` | `:` |
 | `m` / `f` | `MODE` / `FMLA` |
 | `A`–`Z` / `=` | `ALPHA` and the letter / `=` |
+| `"` / `[` / `]` | `ALPHA` and `Prog` / `.` / `EXP` |
 | F1 / F2 / F3 / F4 | `SHIFT` / `ALPHA` / `MODE` / `hyp` |
 | Enter | `EXE` |
 | Backspace, Delete | `DEL` |
@@ -75,14 +76,17 @@ Click the power switch on the left side of the case to switch the calculator off
 original, it switches itself off about six minutes after the last key press; `AC` switches it on
 again. Switching off loses the input line, but not the memory.
 
-Angle unit, display format, calculation mode, the constant memories K0–K9 and the answer memory are
-kept between runs, like the battery-backed memory of the original.
+Angle unit, display format, calculation mode, the number system of the Base-n mode, the constant
+memories K0–K9 and the answer memory are kept between runs, like the battery-backed memory of the
+original.
 
 ## Built-in formulas
 
 Enter the number of a formula (1 to 128) and press `FMLA`; `FMLA` alone moves to the next formula,
-`SHIFT FMLA` to the previous one. The calculator asks for each variable (`a?`) and shows its current
-value; type a new value and press `EXE`, or just `EXE` to keep it. Results are labelled with their
+`SHIFT FMLA` to the previous one, also while a formula asks for values; after `AC` it recalls the same
+formula again. The calculator asks for each
+variable (`a?`) and shows its current value, 0 after the formula was recalled; type a new value and press
+`EXE`, or just `EXE` to keep it. Results are labelled with their
 variable (`x=`); `Disp` and ◄ mean that further results follow on `EXE`. `SHIFT ◀` (LOOK) switches
 between the formula and the value being typed, the cursor keys shift a long formula, `MODE 1` or `AC`
 cancels it. The scientific constants are entered with `ALPHA ln` followed by `1`–`9`, `+`, `−`, `×`
@@ -106,6 +110,19 @@ formula recalled before) and store it with `MODE 1`. `Prog 0 EXE` executes P0. I
 values kept), `◢` (pause, values asked for again) or `⌟` (no pause). User formulas and the values of
 the variables are kept between runs.
 
+Each formula has its own calculation mode: the one selected before `MODE 2`, or the one selected with
+`MODE +`, `−`, `×` or `÷` while the list of the memories is shown. `Prog` switches the calculator to the
+mode of the formula, and it stays there. In the SD and LR modes, `DT` and `Cl` can be part of a formula;
+they end a statement and need no separator after them.
+
+A statement can start with a message in quotation marks (`ALPHA Prog`), for example `"AREA"A×B`: it is shown
+instead of the formula when the calculation pauses or ends there. A message alone shows the last value
+again. The brackets `[` and `]` (`ALPHA .` and `ALPHA EXP`) can only be used in messages.
+
+A formula can have 16 different variables, counted anew after each `◢` or `⌟`; one more is a `Mem ERROR`. An
+error in a user formula shows its memory and the step (`P0    Ma ERROR`, `S= 7`); the cursor keys open the
+formula there for correction.
+
 ## Number systems (Base-n)
 
 `MODE −` selects the Base-n mode. `log`, `ln`, `√` and `x²` followed by `EXE` switch the standard number
@@ -113,27 +130,32 @@ system to binary, octal, decimal or hexadecimal (`b`, `o`, `d`, `h` on the displ
 displayed value; with `SHIFT` they set the system of the next value only. The keys `x⁻¹`, `°'"`,
 `hyp`, `sin`, `cos` and `tan` enter the hexadecimal digits A to F. `(−)` is `Neg`, `ENG` is `Not`,
 `SHIFT ENG` is `xor`, `xⁿ` is `and` and `ˣ√` is `or`. Values are whole numbers; negative binary, octal
-and hexadecimal values are two's complements of 10, 30 and 32 bits.
+and hexadecimal values are two's complements of 10, 30 and 32 bits. Variables and user formulas work as in the
+COMP mode; decimal places of a variable are cut off.
 
 ## Statistics (SD and LR)
 
 `MODE ×` selects standard deviation, `MODE ÷` regression. `SHIFT AC EXE` (Scl) clears the statistical
 memories. Data are entered with `DT` (the `ˣ√` key): `x DT`, in the LR mode `x SHIFT ( y DT`; `SHIFT )`
 adds a frequency (`20 SHIFT ) 6 DT`), `DT` alone repeats the last datum, `Cl` (the `xⁿ` key) deletes
-it or the datum typed before it. `SHIFT 1` to `SHIFT 9` give x̄, xσn, xσn-1, ȳ, yσn, yσn-1, A, B and r,
+it or the datum typed before it. A variable in a typed datum is used with its current value; only a user formula
+asks for it. `SHIFT 1` to `SHIFT 9` give x̄, xσn, xσn-1, ȳ, yσn, yσn-1, A, B and r,
 `SHIFT ×` and `SHIFT ÷` the estimates x̂ and ŷ of the value before them. As on the original, the sums
 are kept in the constant memories K1 to K6 (Σx², Σx, n, Σy², Σy, Σxy). Logarithmic, exponential and
 power regression work by entering `ln x` and/or `ln y` as described in the owner's manual.
 
 ## Status
 
-All functions of the fx-5000F are simulated:
+The simulation covers:
 
 1. Decimal arithmetic, scientific functions and the COMP mode with memories and answer memory
 2. Case, keyboard and LCD drawn in JavaFX; mouse and PC keyboard input; permanent memory
 3. The 128 built-in formulas and the scientific constants
 4. User formulas (WRT and PCL modes)
 5. Base-n calculations, standard deviation (SD) and regression (LR)
+
+`FMLA` in the WRT mode inserts the text of a built-in formula as it is displayed, of several parts the first
+one. Like typed keys, it overwrites the steps at the cursor unless the insert mode (`INS`) is on. Not every text can be executed: some are equations (1 to 3) or use notations such as `nCx`.
 
 ## Releases
 

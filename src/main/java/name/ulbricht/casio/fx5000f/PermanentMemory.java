@@ -3,7 +3,6 @@ package name.ulbricht.casio.fx5000f;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
@@ -14,8 +13,8 @@ import name.ulbricht.casio.fx5000f.engine.CalculationMode;
 import name.ulbricht.casio.fx5000f.engine.DisplayFormat;
 import name.ulbricht.casio.fx5000f.engine.Memory;
 import name.ulbricht.casio.fx5000f.engine.Radix;
-import name.ulbricht.casio.fx5000f.engine.Step;
 import name.ulbricht.casio.fx5000f.engine.StepCodec;
+import name.ulbricht.casio.fx5000f.engine.UserFormula;
 
 /// Keeps the calculator's [Memory] between runs in the user preferences, node
 /// `name/ulbricht/casio-fx5000f`, like the battery-backed memory of the original.
@@ -64,7 +63,7 @@ final class PermanentMemory {
             constants.add(number(CONSTANT + i, cleared.constants().get(i)));
         }
         final var variables = new HashMap<String, BigDecimal>();
-        for (final var entry : this.preferences.get(VARIABLES, "").split(";")) {
+        for (final var entry : text(VARIABLES).split(";")) {
             final var separator = entry.indexOf('=');
             if (separator > 0) {
                 final var value = parse(() -> new BigDecimal(entry.substring(separator + 1)), null);
@@ -73,13 +72,13 @@ final class PermanentMemory {
                 }
             }
         }
-        final var formulas = new ArrayList<List<Step>>();
+        final var formulas = new ArrayList<UserFormula>();
         for (var i = 0; i < Memory.FORMULAS; i++) {
             final var key = FORMULA + i;
-            formulas.add(parse(() -> StepCodec.decode(this.preferences.get(key, "")), List.of()));
+            formulas.add(parse(() -> formula(text(key)), UserFormula.FREE));
         }
-        if (formulas.stream().mapToInt(List::size).sum() > Memory.FORMULA_STEPS) {
-            formulas.replaceAll(_ -> List.of());
+        if (formulas.stream().mapToInt(UserFormula::size).sum() > Memory.FORMULA_STEPS) {
+            formulas.replaceAll(_ -> UserFormula.FREE);
         }
         final var mode = parse(() -> CalculationMode.valueOf(this.preferences.get(MODE, "")), cleared.mode());
         final var radix = parse(() -> Radix.valueOf(this.preferences.get(RADIX, "")), cleared.radix());
@@ -98,10 +97,11 @@ final class PermanentMemory {
             this.preferences.put(CONSTANT + i, memory.constants().get(i).toString());
         }
         this.preferences.put(ANSWER, memory.answer().toString());
-        this.preferences.put(VARIABLES, memory.variables().entrySet().stream().sorted(Map.Entry.comparingByKey())
+        text(VARIABLES, memory.variables().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .map(entry -> entry.getKey() + "=" + entry.getValue()).collect(Collectors.joining(";")));
         for (var i = 0; i < Memory.FORMULAS; i++) {
-            this.preferences.put(FORMULA + i, StepCodec.encode(memory.formulas().get(i)));
+            final var formula = memory.formulas().get(i);
+            text(FORMULA + i, formula.isFree() ? "" : formula.mode() + " " + StepCodec.encode(formula.steps()));
         }
         try {
             this.preferences.flush();
@@ -109,6 +109,41 @@ final class PermanentMemory {
             System.getLogger(PermanentMemory.class.getName())
                     .log(System.Logger.Level.WARNING, "Cannot save the calculator memory", e);
         }
+    }
+
+    /// Reads a user formula: the name of its calculation mode, a space and its steps.
+    private static UserFormula formula(final String text) {
+        final var end = text.indexOf(' ');
+        return end < 0 ? UserFormula.FREE : new UserFormula(CalculationMode.valueOf(text.substring(0, end)),
+                StepCodec.decode(text.substring(end + 1)));
+    }
+
+    /// Writes a text of any length. A preference holds a limited number of characters: what does not fit
+    /// follows under the key with the suffixes `.1`, `.2` and so on.
+    private void text(final String key, final String value) {
+        var part = 0;
+        for (var i = 0; i == 0 || i < value.length(); i += Preferences.MAX_VALUE_LENGTH) {
+            this.preferences.put(partKey(key, part),
+                    value.substring(i, Math.min(value.length(), i + Preferences.MAX_VALUE_LENGTH)));
+            part++;
+        }
+        while (this.preferences.get(partKey(key, part), null) != null) {
+            this.preferences.remove(partKey(key, part));
+            part++;
+        }
+    }
+
+    /// Reads a text written by [#text(String, String)]; the empty string if there is none.
+    private String text(final String key) {
+        final var text = new StringBuilder(this.preferences.get(key, ""));
+        for (var part = 1; this.preferences.get(partKey(key, part), null) != null; part++) {
+            text.append(this.preferences.get(partKey(key, part), ""));
+        }
+        return text.toString();
+    }
+
+    private static String partKey(final String key, final int part) {
+        return part == 0 ? key : key + "." + part;
     }
 
     private BigDecimal number(final String key, final BigDecimal fallback) {

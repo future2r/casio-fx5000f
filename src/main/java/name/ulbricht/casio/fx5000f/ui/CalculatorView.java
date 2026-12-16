@@ -1,6 +1,7 @@
 package name.ulbricht.casio.fx5000f.ui;
 
 import java.util.List;
+import java.util.Set;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
@@ -14,6 +15,7 @@ import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 import name.ulbricht.casio.fx5000f.engine.Calculator;
+import name.ulbricht.casio.fx5000f.engine.Indicator;
 import name.ulbricht.casio.fx5000f.engine.Key;
 
 /// Shows the calculator and operates it with the mouse and the PC keyboard. The case is scaled to
@@ -31,6 +33,10 @@ public final class CalculatorView extends Region {
     private static final Duration BLINK = Duration.millis(500);
     private static final Duration KEY_FLASH = Duration.millis(120);
 
+    /// How long a cursor key must be held down with the mouse before it repeats, and how often it repeats.
+    private static final Duration REPEAT_DELAY = Duration.millis(500);
+    private static final Duration REPEAT_PERIOD = Duration.millis(80);
+
     /// The calculator switches itself off about six minutes after the last operation.
     private static final Duration AUTO_POWER_OFF = Duration.minutes(6);
 
@@ -39,6 +45,7 @@ public final class CalculatorView extends Region {
     private final Lcd lcd = new Lcd();
     private final Timeline blinker;
     private final PauseTransition release = new PauseTransition(KEY_FLASH);
+    private final Timeline repeater;
     private final PauseTransition autoPowerOff = new PauseTransition(AUTO_POWER_OFF);
 
     private boolean blink = true;
@@ -61,6 +68,9 @@ public final class CalculatorView extends Region {
             this.pressed = null;
             draw();
         });
+        this.repeater = new Timeline(new KeyFrame(REPEAT_PERIOD, _ -> press(this.pressed)));
+        this.repeater.setCycleCount(Timeline.INDEFINITE);
+        this.repeater.setDelay(REPEAT_DELAY);
         this.autoPowerOff.setOnFinished(_ -> {
             this.calculator.autoPowerOff();
             draw();
@@ -68,15 +78,19 @@ public final class CalculatorView extends Region {
         this.autoPowerOff.play();
         setOnMousePressed(this::mousePressed);
         setOnMouseReleased(_ -> {
+            this.repeater.stop();
             this.pressed = null;
             draw();
         });
-        addEventHandler(KeyEvent.KEY_PRESSED, event -> keyboard(event, KeyboardShortcuts.pressed(event)));
-        addEventHandler(KeyEvent.KEY_TYPED, event -> keyboard(event, KeyboardShortcuts.typed(event)));
+        addEventHandler(KeyEvent.KEY_PRESSED, event -> keyboard(event, KeyboardShortcuts.pressed(event,
+                this.calculator.indicators())));
+        addEventHandler(KeyEvent.KEY_TYPED, event -> keyboard(event, KeyboardShortcuts.typed(event,
+                this.calculator.indicators())));
     }
 
     private void mousePressed(final MouseEvent event) {
         requestFocus();
+        this.repeater.stop();
         final var scale = scale();
         final var x = (event.getX() - offsetX(scale)) / scale;
         final var y = (event.getY() - offsetY(scale)) / scale;
@@ -90,8 +104,17 @@ public final class CalculatorView extends Region {
         if (key != null) {
             this.release.stop();
             this.pressed = key.key();
+            final var repeats = repeats(key.key(), this.calculator.indicators());
             press(key.key());
+            if (repeats) {
+                this.repeater.playFromStart();
+            }
         }
+    }
+
+    /// Tells whether a key held down repeats: the cursor keys, unless they have their shifted function.
+    static boolean repeats(final Key key, final Set<Indicator> active) {
+        return (key == Key.LEFT || key == Key.RIGHT) && !active.contains(Indicator.SHIFT);
     }
 
     private void keyboard(final KeyEvent event, final List<Key> keys) {
@@ -99,6 +122,7 @@ public final class CalculatorView extends Region {
             return;
         }
         event.consume();
+        this.repeater.stop();
         keys.forEach(this::press);
         this.pressed = keys.getLast();
         this.release.playFromStart();
@@ -114,9 +138,10 @@ public final class CalculatorView extends Region {
         draw();
     }
 
-    /// Stops the blinking of the cursor and the automatic power off.
+    /// Stops the blinking of the cursor, the repetition of a key and the automatic power off.
     public void dispose() {
         this.blinker.stop();
+        this.repeater.stop();
         this.release.stop();
         this.autoPowerOff.stop();
     }

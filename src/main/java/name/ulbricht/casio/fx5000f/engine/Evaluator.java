@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 
 import name.ulbricht.casio.fx5000f.math.DecimalMath;
@@ -53,8 +54,19 @@ final class Evaluator {
     record Result(BigDecimal value, int memory, String variable) {
     }
 
-    private static final int NUMERIC_STACK = 8;
-    private static final int OPERATION_STACK = 20;
+    /// Calculates the part of a statement without the variable the result is assigned to.
+    @FunctionalInterface
+    interface Expression {
+
+        /// Evaluates the steps of a range.
+        Result evaluate(int from, int to) throws CalculationException;
+    }
+
+    /// The number of values that can wait for an operation.
+    static final int NUMERIC_STACK = 8;
+
+    /// The number of operations that can wait to be carried out.
+    static final int OPERATION_STACK = 20;
 
     private static final int PARENTHESIS = 0;
     private static final int ADDITION = 3;
@@ -94,10 +106,31 @@ final class Evaluator {
     /// @throws CalculationException if the calculation fails
     static Result evaluate(final List<Step> steps, final int from, final int to, final Context context)
             throws CalculationException {
+        return assign(steps, from, to, (start, end) -> new Evaluator(context).run(lex(steps, start, end, context)));
+    }
+
+    /// Evaluates a calculation that may assign its result to a variable: `name=…` or `…→name`.
+    ///
+    /// @param steps      the input line
+    /// @param from       index of the first step of the calculation
+    /// @param to         index after the last step of the calculation
+    /// @param expression evaluates the calculation without the variable
+    /// @return the result with the variable
+    /// @throws CalculationException if the calculation fails or names two variables for its result
+    static Result assign(final List<Step> steps, final int from, final int to, final Expression expression)
+            throws CalculationException {
         final var start = assignment(steps, from, to);
         final var store = storeToVariable(steps, start, to);
-        final var result = new Evaluator(context).run(lex(steps, start, store < 0 ? to : store, context));
+        if (store >= 0 && start != from) {
+            // a calculation has only one variable for its result
+            throw new CalculationException(ErrorType.SYNTAX, store);
+        }
+        final var result = expression.evaluate(start, store < 0 ? to : store);
         if (store >= 0) {
+            if (result.memory() >= 0) {
+                // nor is it stored in a constant memory as well
+                throw new CalculationException(ErrorType.SYNTAX, store);
+            }
             return new Result(result.value(), -1, name(steps, store + 1));
         }
         return start == from ? result : new Result(result.value(), result.memory(), name(steps, from));
@@ -152,7 +185,28 @@ final class Evaluator {
         return names;
     }
 
-    /// Returns the name of the variable starting at a letter: the letter and its index digits.
+    /// Returns the index of the first variable that exceeds a number of different variables, whether read
+    /// or assigned, or -1. Letters within quotation marks are no variables.
+    static int excessVariable(final List<Step> steps, final int from, final int to, final int limit) {
+        final var names = new HashSet<String>();
+        var quoted = false;
+        var i = from;
+        while (i < to) {
+            if (!quoted && steps.get(i) instanceof Letter) {
+                names.add(name(steps, i));
+                if (names.size() > limit) {
+                    return i;
+                }
+                i = nameEnd(steps, i, to);
+            } else {
+                quoted ^= steps.get(i) == Token.QUOTE;
+                i++;
+            }
+        }
+        return -1;
+    }
+
+    /// Returns the name of the variable starting at a letter: the letter and its indices.
     static String name(final List<Step> steps, final int i) {
         final var name = new StringBuilder();
         final var end = nameEnd(steps, i, steps.size());
@@ -164,7 +218,7 @@ final class Evaluator {
 
     /// Returns the index after the name of the variable starting at a letter: index digits and index
     /// letters belong to the name.
-    private static int nameEnd(final List<Step> steps, final int i, final int to) {
+    static int nameEnd(final List<Step> steps, final int i, final int to) {
         var j = i + 1;
         while (j < to && isIndex(steps.get(j))) {
             j++;
@@ -235,7 +289,7 @@ final class Evaluator {
                     }
                     final var x = this.values.pop();
                     this.values.push(calculate(position, () -> lexeme.kind() == Kind.POWER
-                            ? Functions.integerPower(x, lexeme.value().intValueExact())
+                            ? Functions.integerPower(x, lexeme.value())
                             : lexeme.token() == Token.ESTIMATE_X || lexeme.token() == Token.ESTIMATE_Y
                             ? this.context.estimate(lexeme.token(), x)
                             : Functions.unary(lexeme.token(), x, this.context.angleUnit())));
@@ -348,16 +402,13 @@ final class Evaluator {
                     i = number.end();
                 }
                 case SUPERSCRIPT -> {
-                    var n = 0;
+                    var n = BigDecimal.ZERO;
                     final var start = i;
                     while (i < to && steps.get(i) instanceof final Token t && t.kind() == Token.Kind.SUPERSCRIPT) {
-                        n = n * 10 + t.digit();
+                        n = n.movePointRight(1).add(BigDecimal.valueOf(t.digit()));
                         i++;
-                        if (n > 999) {
-                            throw new CalculationException(ErrorType.SYNTAX, i - 1);
-                        }
                     }
-                    lexemes.add(new Lexeme(Kind.POWER, null, BigDecimal.valueOf(n), start));
+                    lexemes.add(new Lexeme(Kind.POWER, null, n, start));
                 }
                 case BINARY -> lexemes.add(new Lexeme(Kind.BINARY, token, null, i++));
                 case POSTFIX -> lexemes.add(new Lexeme(Kind.POSTFIX, token, null, i++));
@@ -366,7 +417,7 @@ final class Evaluator {
                 case CLOSE -> lexemes.add(new Lexeme(Kind.CLOSE, token, null, i++));
                 case OPERAND -> {
                     final var start = i;
-                    final BigDecimal value = switch (token) {
+                    final var value = switch (token) {
                         case PI -> Precision.internal(DecimalMath.PI);
                         case ANS -> context.answer();
                         case RANDOM -> context.random();
@@ -386,15 +437,7 @@ final class Evaluator {
                     i++;
                 }
                 case STORE -> {
-                    // The arrow must be followed by a memory and nothing else
-                    if (i + 1 >= to || steps.get(i + 1) != Token.CONSTANT_MEMORY) {
-                        throw new CalculationException(ErrorType.SYNTAX, Math.min(i + 1, to));
-                    }
-                    final var index = memoryIndex(steps, i + 2, to);
-                    if (i + 3 < to) {
-                        throw new CalculationException(ErrorType.SYNTAX, i + 3);
-                    }
-                    lexemes.add(new Lexeme(Kind.STORE, token, BigDecimal.valueOf(index), i));
+                    lexemes.add(new Lexeme(Kind.STORE, token, BigDecimal.valueOf(storeIndex(steps, i, to)), i));
                     return lexemes;
                 }
                 default -> throw new CalculationException(ErrorType.SYNTAX, i);
@@ -404,8 +447,20 @@ final class Evaluator {
         return lexemes;
     }
 
+    /// Reads the number of the constant memory after a `→`, which must be the end of the calculation.
+    static int storeIndex(final List<Step> steps, final int store, final int to) throws CalculationException {
+        if (store + 1 >= to || steps.get(store + 1) != Token.CONSTANT_MEMORY) {
+            throw new CalculationException(ErrorType.SYNTAX, Math.min(store + 1, to));
+        }
+        final var index = memoryIndex(steps, store + 2, to);
+        if (store + 3 < to) {
+            throw new CalculationException(ErrorType.SYNTAX, store + 3);
+        }
+        return index;
+    }
+
     /// Reads the number of a memory, the digit after `K`.
-    private static int memoryIndex(final List<Step> steps, final int i, final int to) throws CalculationException {
+    static int memoryIndex(final List<Step> steps, final int i, final int to) throws CalculationException {
         if (i < to && steps.get(i) instanceof final Token t && t.kind() == Token.Kind.DIGIT) {
             return t.digit();
         }

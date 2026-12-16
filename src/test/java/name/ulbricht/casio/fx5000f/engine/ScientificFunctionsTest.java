@@ -1,6 +1,7 @@
 package name.ulbricht.casio.fx5000f.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ class ScientificFunctionsTest extends CalculatorTestSupport {
         assertTrue(calculator().indicators().contains(Indicator.RADIANS));
         shows("MODE 6 EXE", "0.");
         assertTrue(calculator().indicators().contains(Indicator.GRADS));
-        assertEquals(AngleUnit.GRADS, calculator().angleUnit());
+        assertEquals(AngleUnit.GRADS, calculator().memory().angleUnit());
     }
 
     @Test
@@ -75,6 +76,9 @@ class ScientificFunctionsTest extends CalculatorTestSupport {
         calculates("cos 90 EXE", "0.");
         calculates("sin (-) 270 EXE", "1.");
         calculates("sin 30 EXE", "0.5");
+        calculates("SHIFT cos 1 EXE", "0.");
+        calculates("SHIFT cos (-) 1 EXE", "180.");
+        calculates("SHIFT sin 1 EXE", "90.");
         press("AC tan 90 EXE");
         assertEquals(ErrorType.MATH, calculator().error());
         press("AC MODE 6 EXE AC tan 300 EXE");
@@ -99,6 +103,8 @@ class ScientificFunctionsTest extends CalculatorTestSupport {
         calculates("SHIFT log 4 × SHIFT ln (-) 4 + 1.2 × SHIFT log 2.3 EXE", "422.5878667");
         calculates("3 xⁿ 6 EXE", "729.");
         calculates("2 xⁿ 1 xⁿ 1 EXE", "2048.");
+        calculates("1.001 xⁿ 1 xⁿ 2 xⁿ 3 xⁿ 4 EXE", "3.432824566");
+        calculates("( (-) 1 ) xⁿ 1 xⁿ 2 xⁿ 3 xⁿ 4 xⁿ 5 xⁿ 6 xⁿ 7 xⁿ 8 xⁿ 9 xⁿ 1 xⁿ 1 EXE", "-1.");
         calculates("5.6 SHIFT xⁿ 2.3 EXE", "52.58143837");
         calculates("7 ˣ√ 123 EXE", "1.988647795");
         calculates("( 78 - 23 ) SHIFT xⁿ (-) 12 EXE", "1.305111829^-21");
@@ -119,6 +125,44 @@ class ScientificFunctionsTest extends CalculatorTestSupport {
         calculates("hyp SHIFT tan 0.88 ÷ 4 EXE", "0.343941914");
         calculates("hyp SHIFT sin 2 × hyp SHIFT cos 1.5 EXE", "1.389388923");
         calculates("hyp SHIFT sin ( 2 ÷ 3 ) + hyp SHIFT tan ( 4 ÷ 5 ) EXE", "1.723757406");
+    }
+
+    @Test
+    void shiftBeforeHyp() {
+        // Appendix A, printed page 219
+        input("SHIFT hyp sin SHIFT hyp cos SHIFT hyp tan", "sinh⁻¹ cosh⁻¹ tanh⁻¹ ".replace("⁻¹", ""));
+        input("AC SHIFT hyp hyp sin hyp sin sin", "sin sinh sin ");
+        input("AC SHIFT hyp 1 sin", "1sin ");
+    }
+
+    @Test
+    void prefixKeysAreValidForTheNextKeyOnly() {
+        input("xⁿ ALPHA [A] 2", "A2");
+        input("AC hyp ALPHA [A] sin", "Asin ");
+        input("AC MODE 2 EXE xⁿ AC 2", "2");
+        press("hyp");
+        assertTrue(calculator().indicators().contains(Indicator.HYP));
+        press("5");
+        assertFalse(calculator().indicators().contains(Indicator.HYP));
+    }
+
+    @Test
+    void minutesWithoutALeadingZero() {
+        calculates("1 °'\" .5 °'\" EXE", "1.008333333");
+    }
+
+    @Test
+    void sexagesimalDisplay() {
+        // at most 8 digits, the higher ones have priority (Appendix C)
+        calculates("123.5 EXE SHIFT °'\"", "123°30°0");
+        calculates("1234.51 EXE SHIFT °'\"", "1234°30°36");
+        calculates("123456.51 EXE SHIFT °'\"", "123456°30°");
+        calculates("2777777.777 EXE SHIFT °'\"", "2777777°");
+        press("AC 2777777.778 EXE SHIFT °'\"");
+        assertEquals(ErrorType.MATH, calculator().error());
+        calculates("(-) 1 EXP (-) 9 EXE SHIFT °'\"", "0°0°0");
+        calculates("(-) 0.5 EXE SHIFT °'\"", "-0°30°0");
+        calculates("1 - 1 EXP (-) 9 EXE SHIFT °'\"", "1°0°0");
     }
 
     @Test

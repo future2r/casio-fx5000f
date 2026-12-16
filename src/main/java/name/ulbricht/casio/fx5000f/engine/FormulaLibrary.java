@@ -12,10 +12,10 @@ import java.util.List;
 /// The 128 built-in formulas, read from the resource `formulas.txt`.
 ///
 /// The resource holds one block per formula: a title line `# <number> <title>` (`#*` for a formula
-/// whose parts are executed in a cycle), then per part a line `@ <display>`, optionally a line
-/// `? <variables>` with the prompted variables separated by spaces, and optionally a line
-/// `= <program>` if the program differs from the display. Formulas are written as described in
-/// [ProgramParser].
+/// whose parts are executed in a cycle; the title is for the reader only), then per part a line
+/// `@ <display>`, optionally a line `? <variables>` with the prompted variables separated by spaces,
+/// and optionally a line `= <program>` if the program differs from the display. Formulas are written as
+/// described in [ProgramParser].
 public final class FormulaLibrary {
 
     /// The number of built-in formulas.
@@ -57,12 +57,11 @@ public final class FormulaLibrary {
     /// Parses the lines of the formula resource.
     static List<BuiltInFormula> parse(final List<String> lines) {
         final var formulas = new ArrayList<BuiltInFormula>();
-        String title = null;
         var number = 0;
         var cyclic = false;
         List<BuiltInFormula.Part> parts = null;
         String display = null;
-        String inputs = "";
+        var inputs = "";
         String program = null;
         for (final var line : lines) {
             if (line.isBlank()) {
@@ -73,13 +72,11 @@ public final class FormulaLibrary {
                 case '#' -> {
                     if (parts != null) {
                         parts.add(part(display, inputs, program));
-                        formulas.add(new BuiltInFormula(number, title, parts, cyclic));
+                        formulas.add(new BuiltInFormula(number, parts, cyclic));
                     }
                     cyclic = line.startsWith("#*");
                     final var header = line.substring(cyclic ? 2 : 1).strip();
-                    final var space = header.indexOf(' ');
-                    number = Integer.parseInt(header.substring(0, space));
-                    title = header.substring(space + 1);
+                    number = Integer.parseInt(header.substring(0, header.indexOf(' ')));
                     parts = new ArrayList<>();
                     display = null;
                 }
@@ -98,7 +95,7 @@ public final class FormulaLibrary {
         }
         if (parts != null) {
             parts.add(part(display, inputs, program));
-            formulas.add(new BuiltInFormula(number, title, parts, cyclic));
+            formulas.add(new BuiltInFormula(number, parts, cyclic));
         }
         for (var i = 0; i < formulas.size(); i++) {
             if (formulas.get(i).number() != i + 1) {

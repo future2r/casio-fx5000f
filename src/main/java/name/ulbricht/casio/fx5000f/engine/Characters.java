@@ -8,11 +8,12 @@ import java.util.Map;
 /// variable name as its index (`ALPHA A` for capitals, `ALPHA a` for lower case letters).
 public final class Characters {
 
-    /// Capitals of the index letters A to Z, `0` where no character exists.
-    private static final String SMALL_CAPITALS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘ\0ʀꜱᴛᴜᴠᴡ\0ʏᴢ";
+    /// Capitals of the index letters A to Z; private characters where Unicode has none.
+    private static final String SMALL_CAPITALS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘ\uE010ʀꜱᴛᴜᴠᴡ\uE011ʏᴢ";
 
-    /// Lower case index letters a to z, `0` where no character exists.
-    private static final String SUBSCRIPTS = "ₐ\0\0\0ₑ\0\0ₕᵢⱼₖₗₘₙₒₚ\0ᵣₛₜᵤᵥ\0ₓ\0\0";
+    /// Lower case index letters a to z; private characters where Unicode has none.
+    private static final String SUBSCRIPTS =
+            "ₐ\uE012\uE013\uE014ₑ\uE015\uE016ₕᵢⱼₖₗₘₙₒₚ\uE017ᵣₛₜᵤᵥ\uE018ₓ\uE019\uE01A";
 
     private static final Map<Key, Character> LETTERS = new EnumMap<>(Key.class);
     private static final Map<Key, Character> GREEK = new EnumMap<>(Key.class);
@@ -25,12 +26,10 @@ public final class Characters {
         for (var i = 0; i < letterKeys.length; i++) {
             LETTERS.put(letterKeys[i], (char) ('A' + i));
         }
-        final Key[] greekKeys = {Key.RECIPROCAL, Key.DMS, Key.HYP, Key.SIN, Key.COS, Key.TAN, Key.NEGATE, Key.STORE,
-            Key.OPEN, Key.CLOSE, Key.POWER, Key.ROOT, Key.DIGIT_7, Key.DIGIT_8, Key.DIGIT_9, Key.DIGIT_4,
-            Key.DIGIT_5, Key.DIGIT_6, Key.TIMES, Key.DIVIDE, Key.DIGIT_1, Key.DIGIT_2};
+        // the keys A to V
         final var greek = "αβγδεηθλμνρστφχψωΤΔΠΣΩ";
-        for (var i = 0; i < greekKeys.length; i++) {
-            GREEK.put(greekKeys[i], greek.charAt(i));
+        for (var i = 0; i < greek.length(); i++) {
+            GREEK.put(letterKeys[i], greek.charAt(i));
         }
     }
 
@@ -57,7 +56,7 @@ public final class Characters {
     /// lower case letter.
     ///
     /// @param letter `A` to `Z` or `a` to `z`
-    /// @return the index character, or 0 if there is none
+    /// @return the index character, or 0 if `letter` is no such letter
     public static char index(final char letter) {
         if (letter >= 'A' && letter <= 'Z') {
             return SMALL_CAPITALS.charAt(letter - 'A');

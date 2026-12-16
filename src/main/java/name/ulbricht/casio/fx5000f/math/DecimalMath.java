@@ -27,6 +27,10 @@ public final class DecimalMath {
 
     private static final BigDecimal TWO = BigDecimal.valueOf(2);
     private static final BigDecimal HALF = new BigDecimal("0.5");
+
+    /// Below this magnitude, two terms of a power series give the working precision.
+    private static final BigDecimal TINY = new BigDecimal("1E-12");
+
     private static final BigDecimal EPSILON = BigDecimal.ONE.movePointLeft(GUARD.getPrecision() + 2);
     private static final BigDecimal LN10 = lnSeries(BigDecimal.TEN.sqrt(GUARD)).multiply(TWO, GUARD);
 
@@ -70,7 +74,7 @@ public final class DecimalMath {
             throw new ArithmeticException("ln of " + x);
         }
         // x = m · 10^e with 1 <= m < 10
-        final var exponent = x.precision() - x.scale() - 1;
+        final var exponent = Precision.exponent(x);
         final var mantissa = x.movePointLeft(exponent);
         return lnSeries(mantissa).add(LN10.multiply(BigDecimal.valueOf(exponent), GUARD), GUARD).round(WORK);
     }
@@ -110,20 +114,13 @@ public final class DecimalMath {
 
     /// Returns `x^y`.
     ///
-    /// A negative base is allowed with an integer exponent only; odd roots of negative numbers are
-    /// taken with [#root(BigDecimal, BigDecimal)].
+    /// A negative base is allowed with an integer exponent only.
     ///
-    /// @param x the base
+    /// @param x the base, not 0
     /// @param y the exponent
     /// @return the power
     /// @throws ArithmeticException if the power is not defined
     public static BigDecimal pow(final BigDecimal x, final BigDecimal y) {
-        if (x.signum() == 0) {
-            if (y.signum() > 0) {
-                return BigDecimal.ZERO;
-            }
-            throw new ArithmeticException("0 ^ " + y);
-        }
         if (isInteger(y) && y.abs().compareTo(BigDecimal.valueOf(1000)) <= 0) {
             final var n = y.intValueExact();
             return n >= 0 ? x.pow(n, GUARD).round(WORK) : BigDecimal.ONE.divide(x.pow(-n, GUARD), WORK);
@@ -138,28 +135,13 @@ public final class DecimalMath {
         throw new ArithmeticException(x + " ^ " + y);
     }
 
-    /// Returns the `n`-th root of `x` (`x^(1/n)`); odd roots of negative numbers are negative.
+    /// Returns the `n`-th root of `x` (`x^(1/n)`).
     ///
-    /// @param n the degree of the root, not 0
-    /// @param x the radicand
+    /// @param n the degree of the root
+    /// @param x a positive radicand
     /// @return the root
-    /// @throws ArithmeticException if the root is not defined
+    /// @throws ArithmeticException if `n` is 0 or `x <= 0`
     public static BigDecimal root(final BigDecimal n, final BigDecimal x) {
-        if (n.signum() == 0) {
-            throw new ArithmeticException("0th root");
-        }
-        if (x.signum() < 0) {
-            if (isInteger(n) && n.toBigInteger().testBit(0)) {
-                return root(n, x.negate()).negate();
-            }
-            throw new ArithmeticException("root of " + x);
-        }
-        if (x.signum() == 0) {
-            if (n.signum() > 0) {
-                return BigDecimal.ZERO;
-            }
-            throw new ArithmeticException("root of 0");
-        }
         return exp(ln(x).divide(n, GUARD));
     }
 
@@ -202,7 +184,7 @@ public final class DecimalMath {
             term = term.multiply(y2, GUARD).divide(BigDecimal.valueOf((long) n * (n + 1)), GUARD).negate();
             sum = sum.add(term, GUARD);
         }
-        return clean(sum).round(WORK);
+        return sum.round(WORK);
     }
 
     /// Returns the cosine of an angle in radians.
@@ -283,6 +265,10 @@ public final class DecimalMath {
     /// @return `acos x` in `[0, π]`
     /// @throws ArithmeticException if `|x| > 1`
     public static BigDecimal acos(final BigDecimal x) {
+        if (x.compareTo(BigDecimal.ONE) == 0) {
+            // exactly 0, without the rounding of asin
+            return BigDecimal.ZERO;
+        }
         return PI_100.divide(TWO, GUARD).subtract(asin(x), GUARD).round(WORK);
     }
 
@@ -330,8 +316,9 @@ public final class DecimalMath {
         if (x.signum() < 0) {
             return asinh(x.negate()).negate();
         }
-        if (x.signum() == 0) {
-            return BigDecimal.ZERO;
+        if (x.compareTo(TINY) < 0) {
+            // series: ln(1 + …) would lose the digits of x
+            return x.subtract(x.pow(3, GUARD).divide(BigDecimal.valueOf(6), GUARD), GUARD).round(WORK);
         }
         return ln(x.add(x.multiply(x, GUARD).add(BigDecimal.ONE, GUARD).sqrt(GUARD), GUARD));
     }
@@ -357,8 +344,9 @@ public final class DecimalMath {
         if (x.abs().compareTo(BigDecimal.ONE) >= 0) {
             throw new ArithmeticException("atanh of " + x);
         }
-        if (x.signum() == 0) {
-            return BigDecimal.ZERO;
+        if (x.abs().compareTo(TINY) < 0) {
+            // series: ln(1 + …) would lose the digits of x
+            return x.add(x.pow(3, GUARD).divide(BigDecimal.valueOf(3), GUARD), GUARD).round(WORK);
         }
         final var quotient = BigDecimal.ONE.add(x).divide(BigDecimal.ONE.subtract(x), GUARD);
         return ln(quotient).divide(TWO, WORK);
@@ -386,10 +374,5 @@ public final class DecimalMath {
     /// @return `true` if `x` has no fractional part
     public static boolean isInteger(final BigDecimal x) {
         return x.signum() == 0 || x.stripTrailingZeros().scale() <= 0;
-    }
-
-    /// Sets values that are only rounding noise around 0 to exactly 0.
-    private static BigDecimal clean(final BigDecimal x) {
-        return x.abs().compareTo(BigDecimal.ONE.movePointLeft(WORK.getPrecision() + 5)) < 0 ? BigDecimal.ZERO : x;
     }
 }

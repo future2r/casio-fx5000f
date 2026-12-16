@@ -39,6 +39,38 @@ class EvaluationRulesTest extends CalculatorTestSupport {
     }
 
     @Test
+    void mantissasHaveTenDigits() {
+        calculates("12345678901 - 12345678900 EXE", "0.");
+        calculates("0.0123456789019 - 0.012345678901 EXE", "0.");
+        calculates("123456789012 EXE", "1.23456789^11");
+    }
+
+    @Test
+    void displayNeverRoundsUpTo10To100() {
+        calculates("9.999999999 EXP 99 + 9 EXP 89 EXE", "9.999999999^99");
+        shows("ENG", "9.999999999^99");
+        shows("SHIFT 0 EXE", "9.999999999^99");
+        press("AC 9.999999999 EXP 99 + 9 EXP 89 EXE");
+        shows("- 0 EXE", "9.999999999^99");
+        press("AC MODE 8 1 EXE");
+        calculates("9.6 EXP 99 EXE", "9.^99");
+        shows("SHIFT 0 EXE", "9.^99");
+    }
+
+    @Test
+    void fixedPlacesFitTheDisplay() {
+        press("MODE 7 1 EXE");
+        calculates("9999999999 + 0.9 EXE", "1.0^10");
+        calculates("999999999 + 0.96 EXE", "1000000000.");
+        press("AC MODE 7 9 EXE");
+        calculates("99.99999999 + 0.000000006 EXE", "100.0000000");
+        calculates("9.999999999 + 0.0000000006 EXE", "10.00000000");
+        calculates("0.5 EXE", "0.500000000");
+        // rounded once only: 12.345678949 has 8 decimal places on the display
+        calculates("12.34567894 + 0.0000000049 EXE", "12.34567894");
+    }
+
+    @Test
     void stacks() {
         calculates("2 × ( ( 3 + 4 × ( 5 + 4 ) ÷ 3 ) ÷ 5 ) + 8 EXE", "14.");
         // eight values may wait, the ninth does not fit
@@ -69,13 +101,36 @@ class EvaluationRulesTest extends CalculatorTestSupport {
         fails("SHIFT log 100 EXE", ErrorType.MATH);
         fails("SHIFT sin 1.1 EXE", ErrorType.MATH);
         fails("hyp SHIFT tan 1 EXE", ErrorType.MATH);
+        fails("hyp SHIFT sin 5 EXP 99 EXE", ErrorType.MATH);
+        fails("hyp SHIFT cos 5 EXP 99 EXE", ErrorType.MATH);
+        calculates("hyp SHIFT sin 4.9 EXP 99 EXE", "230.2383066");
+        calculates("sin 1 EXP (-) 50 EXE", "1.745329252^-52");
         fails("0 SHIFT xⁿ 0 EXE", ErrorType.MATH);
         fails("( (-) 2 ) SHIFT xⁿ 0.5 EXE", ErrorType.MATH);
         calculates("(-) 2 SHIFT xⁿ 2 EXE", "-4.");
         calculates("( (-) 8 ) SHIFT xⁿ ( 1 ÷ 3 ) EXE", "-2.");
         calculates("3 ˣ√ (-) 8 EXE", "-2.");
         fails("2 ˣ√ (-) 8 EXE", ErrorType.MATH);
+        calculates("SHIFT ˣ√ (-) 8 EXE", "-2.");
+        calculates("SHIFT ˣ√ 0 EXE", "0.");
+        calculates("2 ˣ√ 0 EXE", "0.");
+        fails("( (-) 2 ) ˣ√ 0 EXE", ErrorType.MATH);
         calculates("SHIFT ln (-) 300 EXE", "0.");
+    }
+
+    @Test
+    void tangentPolesInRadians() {
+        press("MODE 5 EXE");
+        fails("tan ( SHIFT EXP ÷ 2 ) EXE", ErrorType.MATH);
+        fails("tan ( (-) 3 SHIFT EXP ÷ 2 ) EXE", ErrorType.MATH);
+        fails("tan 90 SHIFT MODE 4 EXE", ErrorType.MATH);
+        calculates("tan 1.570796326 EXE", "1258025227.");
+        calculates("tan 0 EXE", "0.");
+    }
+
+    @Test
+    void correctingLeavesANumberOnTheLowerDisplay() {
+        displays("14 ÷ 0 EXE ◀ DEL DEL DEL DEL", "", "", "0.");
     }
 
     @Test

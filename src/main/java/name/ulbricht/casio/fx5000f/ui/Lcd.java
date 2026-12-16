@@ -162,10 +162,7 @@ final class Lcd {
         g.setTextAlign(TextAlignment.LEFT);
         g.setTextBaseline(VPos.CENTER);
         for (final var indicator : calculator.indicators()) {
-            final var x = INDICATOR_X.get(indicator);
-            if (x == null) {
-                continue;
-            }
+            final double x = INDICATOR_X.get(indicator);
             final var label = indicator.label();
             final var boxed = switch (indicator) {
                 case SHIFT, ALPHA, MODE, DISP, DEGREES, RADIANS, GRADS -> true;
@@ -183,7 +180,6 @@ final class Lcd {
             }
         }
     }
-
 
     /// Draws the sign and the digits of the mantissa, right-aligned in the 10 positions; decimal
     /// points and sexagesimal separators belong to the digit before them.

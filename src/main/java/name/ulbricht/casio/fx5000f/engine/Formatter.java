@@ -1,7 +1,6 @@
 package name.ulbricht.casio.fx5000f.engine;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.math.RoundingMode;
 
 import name.ulbricht.casio.fx5000f.math.Precision;
@@ -39,7 +38,7 @@ final class Formatter {
         if (value.signum() == 0) {
             return NumberDisplay.ZERO;
         }
-        final var rounded = value.round(Precision.DISPLAY);
+        final var rounded = Precision.round(value, POSITIONS);
         final var magnitude = rounded.abs();
         if (magnitude.compareTo(EXPONENTIAL_FROM) >= 0 || magnitude.compareTo(EXPONENTIAL_BELOW) < 0) {
             return exponential(rounded, POSITIONS, false);
@@ -60,15 +59,14 @@ final class Formatter {
     /// Formats a value with a fixed number of decimal places; values that do not fit in 10 positions
     /// are shown in exponential form with as many decimal places.
     private static NumberDisplay fix(final BigDecimal value, final int places) {
-        final var fixed = value.setScale(places, RoundingMode.HALF_UP);
-        final var integerDigits = fixed.abs().compareTo(BigDecimal.ONE) < 0 ? 1 : Precision.exponent(fixed) + 1;
-        if (integerDigits + places > POSITIONS) {
-            if (integerDigits <= POSITIONS) {
-                return new NumberDisplay(text(fixed.setScale(POSITIONS - integerDigits, RoundingMode.HALF_UP)), "");
+        for (var integerDigits = integerDigits(value); integerDigits <= POSITIONS; integerDigits++) {
+            final var fixed = value.setScale(Math.min(places, POSITIONS - integerDigits), RoundingMode.HALF_UP);
+            // rounding up may need one more digit in front of the decimal point
+            if (integerDigits(fixed) <= integerDigits) {
+                return new NumberDisplay(text(fixed), "");
             }
-            return sci(value, Math.min(places + 1, POSITIONS));
         }
-        return new NumberDisplay(text(fixed), "");
+        return sci(value, Math.min(places + 1, POSITIONS));
     }
 
     /// Formats a value in exponential form with a fixed number of significant digits.
@@ -76,7 +74,7 @@ final class Formatter {
         if (value.signum() == 0) {
             return new NumberDisplay(text(BigDecimal.ZERO.setScale(digits - 1)), "00");
         }
-        return exponential(value.round(new MathContext(digits, RoundingMode.HALF_UP)), digits, true);
+        return exponential(Precision.round(value, digits), digits, true);
     }
 
     /// Formats a value with a mantissa of 1 to 10 and an exponent.
@@ -92,7 +90,7 @@ final class Formatter {
         if (value.signum() == 0) {
             return 0;
         }
-        return Math.floorDiv(Precision.exponent(value.round(Precision.DISPLAY)), 3) * 3;
+        return Math.floorDiv(Precision.exponent(Precision.round(value, POSITIONS)), 3) * 3;
     }
 
     /// Formats a value with a given exponent of ten, for the `ENG` keys.
@@ -102,7 +100,7 @@ final class Formatter {
         if (Math.abs(exponent) > MAX_EXPONENT) {
             return null;
         }
-        final var mantissa = value.round(Precision.DISPLAY).movePointLeft(exponent);
+        final var mantissa = Precision.round(value, POSITIONS).movePointLeft(exponent);
         if (mantissa.signum() != 0 && (mantissa.abs().compareTo(EXPONENTIAL_FROM) >= 0
                 || mantissa.abs().compareTo(SMALLEST_ENG_MANTISSA) < 0)) {
             return null;
@@ -111,7 +109,8 @@ final class Formatter {
     }
 
     /// Formats a value in degrees as degrees, minutes and seconds with up to 8 digits; the seconds
-    /// are rounded to the digits that remain.
+    /// are rounded to the digits that remain. Seconds and minutes without room for their whole part are
+    /// left out: the higher digits have priority.
     ///
     /// @return the display, or `null` if the value is out of range
     static NumberDisplay sexagesimal(final BigDecimal value) {
@@ -123,8 +122,18 @@ final class Formatter {
         final var fractionMinutes = magnitude.subtract(degrees).multiply(SIXTY);
         var minutes = fractionMinutes.setScale(0, RoundingMode.DOWN);
         final var exactSeconds = fractionMinutes.subtract(minutes).multiply(SIXTY);
-        final var used = digits(degrees) + digits(minutes) + digits(exactSeconds.setScale(0, RoundingMode.DOWN));
-        var seconds = exactSeconds.setScale(Math.max(0, SEXAGESIMAL_DIGITS - used), RoundingMode.HALF_UP);
+        final var sign = value.signum() < 0 ? "-" : "";
+        final var separator = Token.DMS.text();
+        final var withMinutes = integerDigits(degrees) + integerDigits(minutes);
+        if (withMinutes > SEXAGESIMAL_DIGITS) {
+            return new NumberDisplay(sign + degrees.toPlainString() + separator, "");
+        }
+        final var withSeconds = withMinutes + integerDigits(exactSeconds);
+        if (withSeconds > SEXAGESIMAL_DIGITS) {
+            return new NumberDisplay(sign + degrees.toPlainString() + separator + minutes.toPlainString() + separator,
+                    "");
+        }
+        var seconds = exactSeconds.setScale(SEXAGESIMAL_DIGITS - withSeconds, RoundingMode.HALF_UP);
         if (seconds.compareTo(SIXTY) >= 0) {
             seconds = seconds.subtract(SIXTY);
             minutes = minutes.add(BigDecimal.ONE);
@@ -133,17 +142,16 @@ final class Formatter {
             minutes = minutes.subtract(SIXTY);
             degrees = degrees.add(BigDecimal.ONE);
         }
-        final var separator = Token.DMS.text();
+        final var zero = degrees.signum() == 0 && minutes.signum() == 0 && seconds.signum() == 0;
         final var secondsText = seconds.signum() == 0 ? "0" : seconds.stripTrailingZeros().toPlainString();
-        return new NumberDisplay((value.signum() < 0 ? "-" : "") + degrees.toPlainString() + separator
+        return new NumberDisplay((zero ? "" : sign) + degrees.toPlainString() + separator
                 + minutes.toPlainString() + separator + secondsText, "");
     }
 
     /// Fits a value rounded to 10 significant digits into the 10 positions, cutting off the digits
     /// that a leading `0.` pushes out.
     private static String fitted(final BigDecimal rounded) {
-        final var integerDigits = rounded.abs().compareTo(BigDecimal.ONE) < 0 ? 1 : Precision.exponent(rounded) + 1;
-        final var places = Math.max(0, POSITIONS - integerDigits);
+        final var places = Math.max(0, POSITIONS - integerDigits(rounded));
         return text(rounded.setScale(places, RoundingMode.DOWN).stripTrailingZeros());
     }
 
@@ -158,7 +166,8 @@ final class Formatter {
         return exponent < 0 ? "-" + digits : digits;
     }
 
-    private static int digits(final BigDecimal whole) {
-        return whole.signum() == 0 ? 1 : whole.precision() - whole.scale();
+    /// The number of digits in front of the decimal point, at least 1.
+    private static int integerDigits(final BigDecimal value) {
+        return value.abs().compareTo(BigDecimal.ONE) < 0 ? 1 : Precision.exponent(value) + 1;
     }
 }

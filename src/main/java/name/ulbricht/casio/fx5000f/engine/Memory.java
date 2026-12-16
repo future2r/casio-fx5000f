@@ -15,9 +15,9 @@ import java.util.Map;
 /// @param constants the ten constant memories K0 to K9
 /// @param answer    the answer memory
 /// @param variables the values of the variables, by name
-/// @param formulas  the twelve user formula memories P0 to PB; an empty list is a free memory
+/// @param formulas  the twelve user formula memories P0 to PB
 public record Memory(AngleUnit angleUnit, DisplayFormat format, CalculationMode mode, Radix radix,
-        List<BigDecimal> constants, BigDecimal answer, Map<String, BigDecimal> variables, List<List<Step>> formulas) {
+        List<BigDecimal> constants, BigDecimal answer, Map<String, BigDecimal> variables, List<UserFormula> formulas) {
 
     /// The number of constant memories.
     public static final int CONSTANTS = 10;
@@ -32,7 +32,7 @@ public record Memory(AngleUnit angleUnit, DisplayFormat format, CalculationMode 
     /// empty.
     public static final Memory CLEARED = new Memory(AngleUnit.DEGREES, DisplayFormat.NORM, CalculationMode.COMP,
             Radix.DECIMAL, Collections.nCopies(CONSTANTS, BigDecimal.ZERO), BigDecimal.ZERO, Map.of(),
-            Collections.nCopies(FORMULAS, List.of()));
+            Collections.nCopies(FORMULAS, UserFormula.FREE));
 
     /// Checks the values and copies the collections.
     ///
@@ -41,14 +41,14 @@ public record Memory(AngleUnit angleUnit, DisplayFormat format, CalculationMode 
     public Memory {
         constants = List.copyOf(constants);
         variables = Map.copyOf(variables);
-        formulas = formulas.stream().<List<Step>>map(List::copyOf).toList();
+        formulas = List.copyOf(formulas);
         if (constants.size() != CONSTANTS) {
             throw new IllegalArgumentException("Expected " + CONSTANTS + " constants: " + constants);
         }
         if (formulas.size() != FORMULAS) {
             throw new IllegalArgumentException("Expected " + FORMULAS + " formula memories: " + formulas.size());
         }
-        if (formulas.stream().mapToInt(List::size).sum() > FORMULA_STEPS) {
+        if (formulas.stream().mapToInt(UserFormula::size).sum() > FORMULA_STEPS) {
             throw new IllegalArgumentException("User formulas exceed " + FORMULA_STEPS + " steps");
         }
     }

@@ -247,6 +247,18 @@ public enum Token implements Step {
     /// Base-n: bitwise exclusive OR.
     XOR(" xor ", Kind.BASE_N),
 
+    /// Statistics, in user formulas: enters the datum before it (`DT` key).
+    DATA_INPUT("DT", Kind.DATA_INPUT),
+    /// Statistics, in user formulas: deletes the datum before it (`Cl` key).
+    DATA_DELETE("Cl", Kind.DATA_INPUT),
+
+    /// Quotation mark: encloses a message.
+    QUOTE("\"", Kind.TEXT),
+    /// Opening bracket, for messages.
+    OPEN_BRACKET("[", Kind.TEXT),
+    /// Closing bracket, for messages.
+    CLOSE_BRACKET("]", Kind.TEXT),
+
     /// Stores the result of the preceding calculation in the memory that follows.
     STORE("→", Kind.STORE),
 
@@ -314,6 +326,10 @@ public enum Token implements Step {
         SPACE,
         /// Separator of statistical data.
         DATA,
+        /// Enters or deletes the statistical datum before it and ends the statement.
+        DATA_INPUT,
+        /// A character for messages.
+        TEXT,
         /// A hexadecimal digit A to F.
         HEX_DIGIT,
         /// The number system of the following value in the Base-n mode.
@@ -364,7 +380,7 @@ public enum Token implements Step {
         return this.kind;
     }
 
-    /// Returns the digit of a digit or superscript token.
+    /// Returns the digit of a digit, superscript or index token.
     ///
     /// @return the digit 0 to 9
     /// @throws IllegalStateException if the token is no digit

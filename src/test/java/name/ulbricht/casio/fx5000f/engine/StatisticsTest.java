@@ -23,8 +23,8 @@ class StatisticsTest extends CalculatorTestSupport {
     }
 
     private void counts(final int n, final String sum) {
-        assertEquals(n, calculator().constant(3).intValueExact(), "n");
-        assertEquals(0, new BigDecimal(sum).compareTo(calculator().constant(2)), "Σx");
+        assertEquals(n, constant(3).intValueExact(), "n");
+        assertEquals(0, new BigDecimal(sum).compareTo(constant(2)), "Σx");
     }
 
     @Test
@@ -35,6 +35,12 @@ class StatisticsTest extends CalculatorTestSupport {
         counts(4, "80");
         press("SHIFT AC EXE 10 DT 20 SHIFT ) 6 DT 30 DT");
         counts(8, "160");
+    }
+
+    @Test
+    void aVariableAsDatumIsNotAskedFor() {
+        press("7 → ALPHA [A] EXE MODE × SHIFT AC EXE ALPHA [A] DT");
+        counts(1, "7");
     }
 
     @Test
@@ -86,6 +92,36 @@ class StatisticsTest extends CalculatorTestSupport {
     }
 
     @Test
+    void inputtingAndDeletingPairs() {
+        // 3-6-14 to 3-6-16
+        press("MODE ÷ SHIFT AC EXE 10 SHIFT ( 20 DT 20 SHIFT ( 30 SHIFT ) 5 DT 40 SHIFT ( 50 DT");
+        counts(7, "150");
+        press("SHIFT AC EXE 10 SHIFT ( 40 DT 20 SHIFT ( 20 DT 30 SHIFT ( 30 DT 40 SHIFT ( 50 AC");
+        counts(3, "60");
+        press("SHIFT AC EXE 10 SHIFT ( 40 DT 20 SHIFT ( 20 DT 30 SHIFT ( 30 DT 40 SHIFT ( 50 DT Cl");
+        counts(3, "60");
+    }
+
+    @Test
+    void dataCannotBeStored() {
+        press("MODE × SHIFT AC EXE 5 → SHIFT Prog 7 DT");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        press("AC ALPHA [A] SHIFT (-) 5 DT");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        counts(0, "0");
+    }
+
+    @Test
+    void deviationOfImpossibleData() {
+        // 30 was never entered: Σx² becomes negative
+        press("MODE × SHIFT AC EXE 10 DT 20 DT 30 Cl SHIFT 2 EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
+        // a tiny negative rounding error in the sums of equal data is no error
+        calculates("SHIFT AC EXE 1.234567891 SHIFT ) 7 DT SHIFT 2 EXE", "0.");
+        calculates("SHIFT AC EXE 33333.33333 DT DT DT SHIFT 3 EXE", "0.");
+    }
+
+    @Test
     void noData() {
         press("MODE × SHIFT AC EXE SHIFT 1 EXE");
         assertEquals(ErrorType.MATH, calculator().error());
@@ -93,6 +129,57 @@ class StatisticsTest extends CalculatorTestSupport {
         assertEquals(ErrorType.MATH, calculator().error());
         press("AC 1 SHIFT ( 2 DT");
         assertEquals(ErrorType.SYNTAX, calculator().error());
+    }
+
+    @Test
+    void correctingAnErrorInTheData() {
+        press("MODE × SHIFT AC EXE 1 + DT");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        input("▶", "1+");
+        press("2 DT");
+        counts(1, "3");
+    }
+
+    @Test
+    void lastDatumIsForgotten() {
+        press("MODE × SHIFT AC EXE 5 DT SHIFT AC EXE AC Cl DT");
+        counts(0, "0");
+        press("5 DT MODE ÷ DT");
+        counts(1, "5");
+    }
+
+    @Test
+    void dataAfterABuiltInFormula() {
+        press("MODE × SHIFT AC EXE 1 DT 41 FMLA 3 EXE 1 EXE 2 EXE 1 EXE DT");
+        counts(2, "2");
+        displays("FMLA", "", "", "1.");
+    }
+
+    @Test
+    void repeatingWithoutADatumChangesNothing() {
+        press("MODE × SHIFT AC EXE 42 FMLA");
+        final var next = calculator().upper();
+        press("AC 41 FMLA 3 EXE 1 EXE 2 EXE 1 EXE");
+        final var label = calculator().label();
+        press("DT Cl");
+        assertEquals(label, calculator().label());
+        // FMLA still moves to the next formula
+        input("FMLA", next);
+    }
+
+    @Test
+    void engineeringDisplayOfARepeatedDatum() {
+        press("MODE × SHIFT AC EXE 1234 DT");
+        shows("ENG", "1.234^03");
+        shows("DT", "1234.");
+        shows("ENG", "1.234^03");
+    }
+
+    @Test
+    void shiftedKeys() {
+        // the root moves to SHIFT; Abs and ∛ cannot be used (Appendix A and printed page 74)
+        shows("MODE × 3 SHIFT ˣ√ 8 EXE", "2.");
+        input("AC SHIFT x² 5", "5");
     }
 
     @Test

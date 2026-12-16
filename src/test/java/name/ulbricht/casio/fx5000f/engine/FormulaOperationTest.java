@@ -2,6 +2,7 @@ package name.ulbricht.casio.fx5000f.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -9,16 +10,6 @@ import org.junit.jupiter.api.Test;
 /// Operating the built-in formulas, chapter 4 of the owner's manual (printed pages 64 to 68), and
 /// the scientific constants of section 3-7 (printed pages 59 to 61).
 class FormulaOperationTest extends CalculatorTestSupport {
-
-    /// Checks the upper display as far as visible, the variable field and the number.
-    private void displays(final String keys, final String upper, final String label, final String lower) {
-        press(keys);
-        final var text = calculator().upper();
-        final var start = calculator().cursor() < 0 ? calculator().upperOffset() : 0;
-        assertEquals(upper, text.substring(start, Math.min(text.length(), start + 14)).stripTrailing(), keys);
-        assertEquals(label, calculator().label().strip(), keys);
-        assertEquals(lower, String.valueOf(calculator().lower()), keys);
-    }
 
     @Test
     void recallingByNumber() {
@@ -75,12 +66,85 @@ class FormulaOperationTest extends CalculatorTestSupport {
     }
 
     @Test
+    void shiftingTheFormulaOfAnIntermediateResult() {
+        press("2 FMLA 1 EXE 1 EXE 5 EXE 1 EXE (-) 1 EXE 1 EXE");
+        assertTrue(calculator().indicators().contains(Indicator.DISP));
+        displays("▶ ▶", "x+b₁y=c₁ a₂x+b", "d=", "0.");
+        displays("◀", "₁x+b₁y=c₁ a₂x+", "d=", "0.");
+    }
+
+    @Test
+    void enteredValuesCannotBeStored() {
+        press("1 FMLA 5 → SHIFT Prog 1 EXE");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        displays("◀", "5→K1", "a?", "0.");
+        assertEquals(1, calculator().cursor());
+    }
+
+    @Test
     void cancellingAFormula() {
         press("1 FMLA 2 EXE MODE 1");
         assertEquals("", calculator().upper());
         assertEquals("", calculator().label());
-        // AC, then FMLA starts the same formula again
-        displays("1 FMLA 2 EXE AC FMLA", "ax²+bx+c=0", "a?", "2.");
+        // AC, then FMLA starts the same formula again, without the values (printed page 68)
+        displays("1 FMLA 2 EXE AC FMLA", "ax²+bx+c=0", "a?", "0.");
+    }
+
+    @Test
+    void recallingKeepsTheVariablesOfOtherFormulas() {
+        press("7 → ALPHA [Q] EXE 1 FMLA 2 EXE AC FMLA AC");
+        displays("ALPHA [Q] EXE", "Q", "Q?", "7.");
+    }
+
+    @Test
+    void recallingInsteadOfEnteringAValue() {
+        press("40 FMLA");
+        final var previous = calculator().upper();
+        displays("AC 5 FMLA 41 FMLA", "a=(v₂-v₁)/(t₂-", "v₂?", "0.");
+        input("1 SHIFT FMLA", previous);
+        press("AC 1 FMLA 200 FMLA");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        displays("◀", "200", "a?", "0.");
+    }
+
+    @Test
+    void cancellingAPausedFormula() {
+        press("1 FMLA 2 EXE 5 EXE 3 EXE");
+        assertTrue(calculator().indicators().contains(Indicator.DISP));
+        displays("MODE 1", "", "", "0.");
+        assertFalse(calculator().indicators().contains(Indicator.DISP));
+    }
+
+    @Test
+    void cancellingAFormulaWithAnError() {
+        press("41 FMLA 3 EXE 1 EXE 2 EXE 2 EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
+        // the cursor keys do not help here
+        press("◀");
+        assertEquals(ErrorType.MATH, calculator().error());
+        displays("MODE 1", "", "", "0.");
+    }
+
+    @Test
+    void correctingAValueWhileTheFormulaIsShown() {
+        press("1 FMLA 3 ÷ 0 SHIFT ◀ EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
+        displays("◀", "3/0", "a?", "0.");
+        assertEquals(3, calculator().cursor());
+        displays("SHIFT ◀", "ax²+bx+c=0", "a?", "0.");
+        displays("DEL", "3/", "a?", "0.");
+    }
+
+    @Test
+    void unknownFormulaNumber() {
+        press("5 EXE 200 FMLA");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        assertNull(calculator().lower());
+        input("▶", "200");
+        // also after a built-in formula
+        press("AC 41 FMLA 3 EXE 1 EXE 2 EXE 1 EXE 200 FMLA");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        input("▶", "200");
     }
 
     @Test
@@ -89,7 +153,7 @@ class FormulaOperationTest extends CalculatorTestSupport {
         assertEquals(ErrorType.MATH, calculator().error());
         displays("◀ DEL 4", "2/4", "a?", "0.");
         displays("EXE", "ax²+bx+c=0", "b?", "0.");
-        displays("SHIFT FMLA FMLA", "ax²+bx+c=0", "a?", "0.5");
+        displays("EXE EXE EXE EXE EXE", "ax²+bx+c=0", "a?", "0.5");
     }
 
     @Test

@@ -18,11 +18,13 @@ final class Functions {
     /// Largest argument of the trigonometric functions, in degrees.
     private static final BigDecimal MAX_TRIG_DEGREES = new BigDecimal("9E9");
 
+    private static final BigDecimal HALF_PI = DecimalMath.PI.divide(BigDecimal.TWO, DecimalMath.WORK);
+
     /// Exponent of ten from which powers overflow.
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    /// Arguments of `tanh` above this give ±1.
-    private static final BigDecimal TANH_LIMIT = BigDecimal.valueOf(40);
+    /// Smallest argument out of the range of `sinh⁻¹` and `cosh⁻¹`.
+    private static final BigDecimal INVERSE_HYPERBOLIC_LIMIT = new BigDecimal("5E99");
 
     /// Precision for testing whether a reciprocal is a whole number.
     private static final MathContext RECIPROCAL = new MathContext(10, RoundingMode.HALF_UP);
@@ -54,7 +56,7 @@ final class Functions {
             case NEGATE -> x.negate();
             case ABS -> x.abs();
             case SQRT -> DecimalMath.sqrt(x);
-            case CBRT -> DecimalMath.root(BigDecimal.valueOf(3), x);
+            case CBRT -> root(BigDecimal.valueOf(3), x);
             case SQUARE -> x.multiply(x);
             case RECIPROCAL -> {
                 if (x.signum() == 0) {
@@ -75,9 +77,9 @@ final class Functions {
             case ATAN -> AngleUnit.RADIANS.convert(DecimalMath.atan(x), unit);
             case SINH -> DecimalMath.sinh(checkHyperbolic(x));
             case COSH -> DecimalMath.cosh(checkHyperbolic(x));
-            case TANH -> x.abs().compareTo(TANH_LIMIT) > 0 ? BigDecimal.valueOf(x.signum()) : DecimalMath.tanh(x);
-            case ASINH -> DecimalMath.asinh(x);
-            case ACOSH -> DecimalMath.acosh(x);
+            case TANH -> DecimalMath.tanh(x);
+            case ASINH -> DecimalMath.asinh(checkInverseHyperbolic(x));
+            case ACOSH -> DecimalMath.acosh(checkInverseHyperbolic(x));
             case ATANH -> DecimalMath.atanh(x);
             case UNIT_DEGREES -> AngleUnit.DEGREES.convert(x, unit);
             case UNIT_RADIANS -> AngleUnit.RADIANS.convert(x, unit);
@@ -87,8 +89,8 @@ final class Functions {
     }
 
     /// Returns `x^n` for a whole exponent entered with superscript digits.
-    static BigDecimal integerPower(final BigDecimal x, final int n) {
-        return Precision.internal(power(x, BigDecimal.valueOf(n)));
+    static BigDecimal integerPower(final BigDecimal x, final BigDecimal n) {
+        return Precision.internal(power(x, n));
     }
 
     /// `x^y`: for a negative base, `y` must be whole or the reciprocal of an odd number.
@@ -158,6 +160,13 @@ final class Functions {
         return x;
     }
 
+    private static BigDecimal checkInverseHyperbolic(final BigDecimal x) {
+        if (x.abs().compareTo(INVERSE_HYPERBOLIC_LIMIT) >= 0) {
+            throw new ArithmeticException("inverse hyperbolic function of " + x);
+        }
+        return x;
+    }
+
     /// Checks the decimal exponent of a power: from 100 on, the power overflows; below -100 it is 0.
     private static boolean underflows(final BigDecimal exponent) {
         if (exponent.compareTo(HUNDRED) >= 0) {
@@ -194,7 +203,17 @@ final class Functions {
             }
             return BigDecimal.ZERO;
         }
+        if (unit == AngleUnit.RADIANS && isPole(x)) {
+            throw new ArithmeticException("tan of " + x);
+        }
         return DecimalMath.tan(unit.convert(reduce(x, unit), AngleUnit.RADIANS));
+    }
+
+    /// Tells whether an angle in radians is an odd multiple of π/2, but for the rounding of internal values.
+    private static boolean isPole(final BigDecimal x) {
+        final var quarters = x.divide(HALF_PI, DecimalMath.WORK).setScale(0, RoundingMode.HALF_UP);
+        final var tolerance = x.abs().movePointLeft(Precision.INTERNAL_DIGITS - 1);
+        return isOdd(quarters) && x.subtract(quarters.multiply(HALF_PI)).abs().compareTo(tolerance) < 0;
     }
 
     /// Checks the range of a trigonometric argument and reduces it to one turn.

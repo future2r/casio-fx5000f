@@ -16,8 +16,8 @@ class DecimalMathTest {
     private static final MathContext DIGITS = new MathContext(25);
 
     private static void check(final String expected, final UnaryOperator<BigDecimal> function, final String x) {
-        assertEquals(new BigDecimal(expected).round(DIGITS), function.apply(new BigDecimal(x)).round(DIGITS),
-                () -> "f(" + x + ")");
+        assertEquals(new BigDecimal(expected).round(DIGITS).stripTrailingZeros(),
+                function.apply(new BigDecimal(x)).round(DIGITS).stripTrailingZeros(), () -> "f(" + x + ")");
     }
 
     @Test
@@ -44,6 +44,9 @@ class DecimalMathTest {
         check("1.47112767430373459185287557176", DecimalMath::atan, "10");
         check("0.523598775598298873077107230547", DecimalMath::asin, "0.5");
         check("2.09439510239319549230842892219", DecimalMath::acos, "-0.5");
+        check("3.14159265358979323846264338328", DecimalMath::acos, "-1");
+        check("1.57079632679489661923132169164", DecimalMath::acos, "0");
+        check("0", DecimalMath::acos, "1");
         assertThrows(ArithmeticException.class, () -> DecimalMath.asin(new BigDecimal("1.0000001")));
     }
 
@@ -58,14 +61,31 @@ class DecimalMathTest {
     }
 
     @Test
+    void tinyArguments() {
+        check("1E-70", DecimalMath::sin, "1E-70");
+        check("1E-70", DecimalMath::sinh, "1E-70");
+        check("-1.23456789E-53", DecimalMath::asinh, "-1.23456789E-53");
+        check("1E-70", DecimalMath::asinh, "1E-70");
+        check("-1E-70", DecimalMath::atanh, "-1E-70");
+        // on both sides of the change to the series
+        check("9.99999999999999999999999833333E-13", DecimalMath::asinh, "1E-12");
+        check("1.00000000000000000000000033333E-12", DecimalMath::atanh, "1E-12");
+        check("8.99999999999999999999999878500E-13", DecimalMath::asinh, "9E-13");
+        check("9.00000000000000000000000243000E-13", DecimalMath::atanh, "9E-13");
+        assertEquals(0, DecimalMath.asinh(BigDecimal.ZERO).signum());
+        assertEquals(0, DecimalMath.atanh(BigDecimal.ZERO).signum());
+    }
+
+    @Test
     void powersAndRoots() {
         assertEquals(0, new BigDecimal("1024").compareTo(DecimalMath.pow(BigDecimal.TWO, BigDecimal.TEN)));
         assertEquals(0, new BigDecimal("-8").compareTo(
                 DecimalMath.pow(BigDecimal.TWO.negate(), BigDecimal.valueOf(3))));
         assertEquals(new BigDecimal("2.66514414269022518865029724987").round(DIGITS),
                 DecimalMath.pow(BigDecimal.TWO, new BigDecimal("1.414213562373095048801688724")).round(DIGITS));
-        assertEquals(0, new BigDecimal("-2").compareTo(
-                DecimalMath.root(BigDecimal.valueOf(3), new BigDecimal("-8")).round(DIGITS)));
+        assertEquals(0, BigDecimal.TWO.compareTo(
+                DecimalMath.root(BigDecimal.valueOf(3), BigDecimal.valueOf(8)).round(DIGITS)));
+        assertThrows(ArithmeticException.class, () -> DecimalMath.root(BigDecimal.ZERO, BigDecimal.TWO));
         assertThrows(ArithmeticException.class, () -> DecimalMath.pow(BigDecimal.TWO.negate(), new BigDecimal("0.5")));
         assertThrows(ArithmeticException.class, () -> DecimalMath.root(BigDecimal.TWO, BigDecimal.ONE.negate()));
         assertEquals(new BigDecimal("1.71122452428141311372468338881E+98").round(DIGITS),

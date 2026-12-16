@@ -77,6 +77,6 @@ class EditingTest extends CalculatorTestSupport {
         press("MODE 7 2 EXE 1 + 2");
         input("AC", "");
         assertEquals("0.", calculator().lower().toString());
-        assertEquals(DisplayFormat.Mode.FIX, calculator().displayFormat().mode());
+        assertEquals(DisplayFormat.Mode.FIX, calculator().memory().format().mode());
     }
 }

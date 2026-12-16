@@ -3,6 +3,8 @@ package name.ulbricht.casio.fx5000f.engine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -86,6 +88,98 @@ class BaseNTest extends CalculatorTestSupport {
         shows("Hex EXE F F EXE", "FF.");
         input("+", "FF.+");
         shows("1 EXE", "100.");
+        shows("AC 19 EXE and 1 A EXE", "18.");
+        shows("or 1 EXE", "19.");
+        shows("SHIFT ENG 1 EXE", "18.");
+        // Neg and Not start a new calculation
+        shows("Neg 1 EXE", "FFFFFFFF.");
+        shows("Not 0 EXE", "FFFFFFFF.");
+    }
+
+    @Test
+    void omittedMultiplication() {
+        press("Dec EXE");
+        shows("2 ( 3 + 4 ) EXE", "14.");
+        shows("( 1 + 2 ) ( 3 + 4 ) EXE", "21.");
+        shows("2 SHIFT EXE EXE", "42.");
+        shows("5 → SHIFT Prog 1 EXE", "5.");
+        shows("2 SHIFT Prog 1 EXE", "10.");
+        shows("2 SHIFT Hex A EXE", "20.");
+        shows("2 Neg 3 EXE", "-6.");
+        // before × and ÷; in front of a memory or a parenthesis also before Not, otherwise after it
+        shows("60 ÷ 2 ( 3 ) EXE", "10.");
+        shows("60 ÷ 2 Neg 3 EXE", "-10.");
+        shows("Not 2 ( 3 ) EXE", "-7.");
+        shows("Not 2 Neg 3 EXE", "9.");
+        press("2147483647 ( 2 ) EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
+        press("AC ( 1 ) 2 EXE");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+    }
+
+    @Test
+    void variables() {
+        press("Hex EXE");
+        displays("ALPHA [X] SHIFT (-) ALPHA [A] or 2 ALPHA [B] EXE", "X=A or 2B", "A?", "0.");
+        displays("1 0 EXE", "X=A or 2B", "B?", "0.");
+        displays("SHIFT Dec 10 EXE", "X=A or 2B", "X=", "14.");
+        displays("AC ALPHA [X] → ALPHA [Y] EXE EXE", "X→Y", "Y=", "14.");
+        assertEquals(new BigDecimal(20), calculator().memory().variables().get("Y"));
+        // a value cannot be a calculation that stores its result
+        press("AC ALPHA [X] EXE 1 → ALPHA [Y] EXE");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+    }
+
+    @Test
+    void variablesWithDecimalPlacesOrTooManyDigits() {
+        press("MODE + 2.9 → ALPHA [A] EXE 600 → ALPHA [B] EXE MODE - Dec EXE");
+        displays("ALPHA [A] × 10 EXE", "A×10", "A?", "2.");
+        shows("EXE", "20.");
+        // 600 does not fit into 10 binary digits, but can be used
+        press("Bin EXE");
+        displays("ALPHA [B] ÷ 1010 EXE", "B/1010", "B?", "null");
+        shows("EXE", "111100.");
+    }
+
+    @Test
+    void stacks() {
+        press("Dec EXE");
+        // the numeric stack holds 8 values
+        shows("1 or 1 and 1 + 1 × ( 1 or 1 and 1 + 1 ) EXE", "1.");
+        press("AC 1 or 1 and 1 + 1 × ( 1 or 1 and 1 + 1 × 1 ) EXE");
+        assertEquals(ErrorType.STACK, calculator().error());
+        shows("AC " + "( ".repeat(20) + "1 EXE", "1.");
+        press("AC " + "( ".repeat(21) + "1 EXE");
+        assertEquals(ErrorType.STACK, calculator().error());
+        press("◀");
+        assertEquals(20, calculator().cursor());
+        // operations that are carried out leave the stacks
+        shows("AC 1 " + "+ ( 1 ) ".repeat(15) + "EXE", "16.");
+        shows("AC 1 " + "Neg 1 ".repeat(25) + "EXE", "-1.");
+    }
+
+    @Test
+    void errorPositions() {
+        // the step after the failing operation, as in the COMP mode (printed page 34)
+        press("Dec EXE");
+        errorAt("1 ÷ 0 + 1", 3);
+        errorAt("1 ÷ ( 1 - 1 ) + 1", 7);
+        errorAt("2147483647 + 1 and 1", 12);
+        errorAt("2147483647 ( 2 ) + 1", 13);
+    }
+
+    private void errorAt(final String keys, final int position) {
+        press("AC " + keys + " EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
+        press("◀");
+        assertEquals(position, calculator().cursor());
+    }
+
+    @Test
+    void formulaAfterAValueThatCannotBeShown() {
+        press("MODE 2 EXE Hex : 1 5 MODE 1 MODE + 1 ÷ 3 EXE");
+        displays("Prog 0 EXE", "Hex:15", "", "0.");
+        displays("EXE", "Hex:15", "", "15.");
     }
 
     @Test
@@ -96,6 +190,8 @@ class BaseNTest extends CalculatorTestSupport {
         assertEquals(ErrorType.MATH, calculator().error());
         press("AC 1 ÷ 0 EXE");
         assertEquals(ErrorType.MATH, calculator().error());
+        press("AC 3000000000 EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
         press("AC Bin EXE 102 EXE");
         assertEquals(ErrorType.SYNTAX, calculator().error());
         // the decimal point is ignored; the function keys enter hexadecimal digits
@@ -103,6 +199,35 @@ class BaseNTest extends CalculatorTestSupport {
         press("AC 7 sin EXE");
         assertEquals(ErrorType.SYNTAX, calculator().error());
         shows("AC Hex EXE 7 sin EXE", "7d.");
+    }
+
+    @Test
+    void errorsChangeNoMemory() {
+        press("Bin EXE 101 EXE SHIFT Dec 600 EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
+        shows("AC SHIFT EXE EXE", "101.");
+        press("SHIFT Dec 600 → SHIFT Prog 1 EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
+        assertEquals(0, constant(1).signum());
+    }
+
+    @Test
+    void intermediateResultsFit32Bits() {
+        press("Hex EXE Neg 80000000 - 1 EXE");
+        assertEquals(ErrorType.MATH, calculator().error());
+        press("AC 80000000 ÷ FFFFFFFF - 1 EXE".replace("FFFFFFFF", "F F F F F F F F"));
+        assertEquals(ErrorType.MATH, calculator().error());
+        shows("AC Neg 7 F F F F F F F EXE", "80000001.");
+    }
+
+    @Test
+    void commandsOfFormulasWrittenForAnotherMode() {
+        press("MODE + MODE 2 EXE MODE 5 MODE 2 MODE - MODE 1 Prog 0 EXE");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        assertEquals(AngleUnit.DEGREES, calculator().memory().angleUnit());
+        press("AC Dec EXE MODE 2 ▶ EXE Hex MODE 2 MODE + MODE 1 Prog 1 EXE");
+        assertEquals(ErrorType.SYNTAX, calculator().error());
+        assertEquals(Radix.DECIMAL, calculator().memory().radix());
     }
 
     @Test

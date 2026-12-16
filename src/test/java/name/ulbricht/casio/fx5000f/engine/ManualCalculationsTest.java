@@ -138,19 +138,19 @@ class ManualCalculationsTest extends CalculatorTestSupport {
         calculates("SHIFT Prog 1 ( SHIFT Prog 0 + SHIFT Prog 5 ) EXE", "11811.");
         input("SHIFT Prog 0 + 23 → SHIFT Prog 0", "K0+23→K0");
         shows("EXE", "146.");
-        assertEquals(new BigDecimal("146"), calculator().constant(0));
+        assertEquals(new BigDecimal("146"), constant(0));
     }
 
     @Test
     void clearingConstantMemories() {
         // 3-3-13, 3-3-14; AC does not clear them
         press("123 → SHIFT Prog 0 EXE 5 → SHIFT Prog 9 EXE AC");
-        assertEquals(new BigDecimal("123"), calculator().constant(0));
+        assertEquals(new BigDecimal("123"), constant(0));
         shows("0 → SHIFT Prog 0 EXE", "0.");
-        assertEquals(0, calculator().constant(0).signum());
+        assertEquals(0, constant(0).signum());
         input("SHIFT DEL", "Mcl");
         shows("EXE", "0.");
-        assertEquals(0, calculator().constant(9).signum());
+        assertEquals(0, constant(9).signum());
     }
 
     @Test

@@ -76,7 +76,7 @@
         <app.name>Casio fx-5000F</app.name>
         <!-- jpackage accepts only numeric versions -->
         <app.version>1.0.1</app.version>
-        <!-- jpackage icon arguments, set in the platform profiles of projects with an icon; empty: the Java icon -->
+        <!-- jpackage icon arguments, set in the platform profiles; empty: the Java icon -->
         <app.icon.args/>
         <!-- the files of the application folder that the ZIP marks as executable (Ant patterns, comma-separated) -->
         <app.executables>*/bin/*,*/lib/runtime/bin/**,*/lib/runtime/lib/jspawnhelper,*/lib/runtime/lib/jexec,*.app/Contents/MacOS/*,*.app/Contents/runtime/Contents/Home/bin/**,*.app/Contents/runtime/Contents/Home/lib/jspawnhelper</app.executables>
@@ -217,7 +217,7 @@
                         <configuration>
                             <rules>
                                 <requireMavenVersion>
-                                    <version>[3.10.2,)</version>
+                                    <version>[3.10.3,)</version>
                                 </requireMavenVersion>
                                 <requireJavaVersion>
                                     <version>[27,)</version>
@@ -314,6 +314,10 @@
                     <doclint>all</doclint>
                     <failOnWarnings>true</failOnWarnings>
                     <quiet>true</quiet>
+                    <!-- also packages the module does not export -->
+                    <additionalOptions>
+                        <additionalOption>--show-packages=all</additionalOption>
+                    </additionalOptions>
                 </configuration>
                 <executions>
                     <execution>

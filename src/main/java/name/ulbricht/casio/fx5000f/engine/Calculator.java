@@ -1,22 +1,13 @@
 package name.ulbricht.casio.fx5000f.engine;
 
-import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 
-import name.ulbricht.casio.fx5000f.math.DecimalMath;
-import name.ulbricht.casio.fx5000f.math.Precision;
-
-/// The calculator in the RUN and COMP modes: takes key presses and keeps what the display shows.
+/// The calculator: takes key presses and keeps what the display shows. The [Program] of the input line
+/// or of a formula is carried out by the [Processor]; user formulas are kept in the [FormulaMemories].
 ///
 /// The input line on the upper display holds up to 79 steps. `EXE` carries out its calculations;
 /// the result appears on the lower display. A calculation may consist of several parts separated by
@@ -38,11 +29,6 @@ public final class Calculator {
     /// Characters of the upper display.
     private static final int DISPLAY_WIDTH = 14;
 
-    private static final int MEMORIES = Memory.CONSTANTS;
-
-    /// The names of the user formula memories, as shown in the WRT and PCL modes.
-    private static final String MEMORY_NAMES = "0123456789AB";
-
     /// From this number of free formula steps on, the cursor is shown as a block in the WRT mode.
     private static final int FEW_STEPS = 6;
 
@@ -56,22 +42,26 @@ public final class Calculator {
         PCL
     }
 
-    /// What the next key enters after `ALPHA` and one of its modifiers.
-    private enum AlphaMode {
-        /// A capital letter.
-        CAPITAL,
-        /// A lower case letter (`SML`).
-        SMALL,
-        /// A Greek letter (`GREEK`).
-        GREEK,
-        /// A capital as index of a variable name.
-        CAPITAL_INDEX,
-        /// A lower case letter as index of a variable name.
-        SMALL_INDEX,
-        /// A digit as index of a variable name.
-        DIGIT_INDEX,
-        /// A scientific constant (`CONST`).
-        CONSTANT
+    /// A key that changes the meaning of the next key only; `SHIFT` may stand between the two.
+    private enum Prefix {
+        /// No such key.
+        NONE,
+        /// `xⁿ`: a digit is entered as exponent.
+        SUPERSCRIPT,
+        /// `hyp`: a trigonometric key enters a hyperbolic function.
+        HYPERBOLIC,
+        /// `SHIFT hyp`: a trigonometric key enters an inverse hyperbolic function.
+        INVERSE_HYPERBOLIC
+    }
+
+    /// Where an error occurred.
+    private enum Place {
+        /// In the input line, or in a built-in formula.
+        LINE,
+        /// In the value entered for a variable.
+        ENTRY,
+        /// In a user formula.
+        FORMULA
     }
 
     /// What the calculator is doing.
@@ -90,7 +80,8 @@ public final class Calculator {
         ERROR
     }
 
-    private final RandomGenerator random;
+    private final Processor processor;
+    private final FormulaMemories memories = new FormulaMemories();
 
     private final List<Step> input = new ArrayList<>();
     private final List<Step> entry = new ArrayList<>();
@@ -101,100 +92,38 @@ public final class Calculator {
     private boolean shift;
     private boolean alpha;
     private boolean alphaLock;
-    private AlphaMode alphaMode = AlphaMode.CAPITAL;
-    private boolean hyp;
-    private boolean superscript;
+    private KeyTokens.AlphaMode alphaMode = KeyTokens.AlphaMode.CAPITAL;
+    private Prefix prefix = Prefix.NONE;
     private boolean mode;
     private boolean unit;
 
     private Operation operation = Operation.RUN;
-    private final List<List<Step>> formulas = new ArrayList<>();
-    private int selection;
-    private int editing = -1;
-    private boolean showProgram;
+    /// Whether the input line is the formula of the selected memory, being written in the WRT mode.
+    private boolean writing;
     private boolean switchedOn = true;
     private boolean powered = true;
 
-    private final BigDecimal[] constants = new BigDecimal[MEMORIES];
-    private final Map<String, BigDecimal> variables = new HashMap<>();
-    private BigDecimal answer = BigDecimal.ZERO;
-    private BigDecimal displayed = BigDecimal.ZERO;
     private NumberDisplay lower = NumberDisplay.ZERO;
     private String label = "";
     private Integer engineeringExponent;
     private CalculationException error;
-    private boolean entryError;
+    private Place place = Place.LINE;
 
-    /// The program being carried out: the parts of a built-in formula, or the input line.
-    private List<BuiltInFormula.Part> parts;
-    private boolean builtIn;
-    private boolean cyclic;
-    private int part;
-    private int statement;
-    private boolean prepared;
-    private final List<String> pending = new ArrayList<>();
-    private final Set<String> known = new HashSet<>();
+    /// The program being carried out or carried out last; `null` if there is none.
+    private Program program;
+    /// The memory of the user formula the program is, or -1. The text of a user formula is shown with its
+    /// results, and an error shows its name.
+    private int programMemory = -1;
     private List<Step> shown = List.of();
     private boolean look;
     private int offset;
     private int formulaNumber;
 
-    private AngleUnit angleUnit = AngleUnit.DEGREES;
-    private DisplayFormat format = DisplayFormat.NORM;
-    private CalculationMode calculation = CalculationMode.COMP;
-    private Radix radix = Radix.DECIMAL;
-
-    private final Statistics statistics = new Statistics(this.constants);
-
-    /// The last datum entered with `DT`: x, y and frequency; `null` if there is none.
-    private BigDecimal[] lastDatum;
-
-    private final Evaluator.Context context = new Evaluator.Context() {
-        @Override
-        public BigDecimal statistic(final Token token) {
-            return Calculator.this.statistics.value(token);
-        }
-
-        @Override
-        public BigDecimal estimate(final Token token, final BigDecimal value) {
-            return Calculator.this.statistics.estimate(token, value);
-        }
-
-        @Override
-        public BigDecimal answer() {
-            return Calculator.this.answer;
-        }
-
-        @Override
-        public BigDecimal constant(final int index) {
-            return Calculator.this.constants[index];
-        }
-
-        @Override
-        public AngleUnit angleUnit() {
-            return Calculator.this.angleUnit;
-        }
-
-        @Override
-        public BigDecimal random() {
-            return BigDecimal.valueOf(Calculator.this.random.nextInt(1000), 3);
-        }
-
-        @Override
-        public BigDecimal variable(final String name) {
-            return Calculator.this.variable(name);
-        }
-    };
-
     /// Creates a calculator with cleared memories, in degrees and the normal display format.
     ///
     /// @param random the source of the numbers of `Ran#`
     public Calculator(final RandomGenerator random) {
-        this.random = random;
-        Arrays.fill(this.constants, BigDecimal.ZERO);
-        for (var i = 0; i < Memory.FORMULAS; i++) {
-            this.formulas.add(List.of());
-        }
+        this.processor = new Processor(random);
     }
 
     /// Sets the power switch on the left side of the case. Switching off keeps the memory (settings,
@@ -234,9 +163,9 @@ public final class Calculator {
     }
 
     private void powerOff() {
-        if (this.editing >= 0) {
-            this.formulas.set(this.editing, List.copyOf(this.input));
-            this.editing = -1;
+        if (this.writing) {
+            this.memories.store(this.input);
+            this.writing = false;
         }
         this.operation = Operation.RUN;
         clear();
@@ -271,6 +200,8 @@ public final class Calculator {
         }
         final var shifted = this.shift;
         this.shift = false;
+        final var before = this.prefix;
+        this.prefix = Prefix.NONE;
         if (key == Key.ALPHA) {
             if (shifted) {
                 this.alphaLock = !this.alphaLock;
@@ -280,14 +211,15 @@ public final class Calculator {
             } else {
                 this.alpha = !this.alpha;
             }
-            this.alphaMode = AlphaMode.CAPITAL;
-            return;
-        }
-        if ((this.alpha || this.alphaLock) && alphaKey(key)) {
+            this.alphaMode = KeyTokens.AlphaMode.CAPITAL;
             return;
         }
         if (this.mode || this.unit) {
             modeKey(key);
+            return;
+        }
+        // while the letters are locked, SHIFT still gives a key its shifted function, such as `=`
+        if ((this.alpha || this.alphaLock && !shifted) && alphaKey(key)) {
             return;
         }
         if (this.state == State.LIST) {
@@ -302,14 +234,22 @@ public final class Calculator {
             case ERROR -> {
                 if (key == Key.LEFT || key == Key.RIGHT) {
                     correct();
+                } else if (key == Key.MODE) {
+                    this.mode = !shifted;
                 }
             }
             case PAUSED -> {
-                if (key == Key.EXE) {
-                    resume();
+                switch (key) {
+                    case EXE -> resume();
+                    case MODE -> this.mode = !shifted;
+                    case LEFT -> shiftFormula(-1);
+                    case RIGHT -> shiftFormula(1);
+                    default -> {
+                        // no function while an intermediate result is shown
+                    }
                 }
             }
-            default -> key(key, shifted);
+            default -> key(key, shifted, before);
         }
     }
 
@@ -318,23 +258,15 @@ public final class Calculator {
     ///
     /// @return `true` if the key was used, `false` if it has its normal function
     private boolean alphaKey(final Key key) {
-        if (this.alphaMode == AlphaMode.CAPITAL) {
-            final var modifier = switch (key) {
-                case COLON -> AlphaMode.SMALL;
-                case ENG -> AlphaMode.GREEK;
-                case SQRT -> AlphaMode.CAPITAL_INDEX;
-                case SQUARE -> AlphaMode.SMALL_INDEX;
-                case LOG -> AlphaMode.DIGIT_INDEX;
-                case LN -> AlphaMode.CONSTANT;
-                default -> null;
-            };
+        if (this.alphaMode == KeyTokens.AlphaMode.CAPITAL) {
+            final var modifier = KeyTokens.alphaModifier(key);
             if (modifier != null) {
                 this.alphaMode = modifier;
                 return true;
             }
         }
-        final var step = alphaStep(key, this.alphaMode);
-        this.alphaMode = AlphaMode.CAPITAL;
+        final var step = KeyTokens.alpha(key, this.alphaMode);
+        this.alphaMode = KeyTokens.AlphaMode.CAPITAL;
         this.alpha = false;
         if (step == null) {
             return false;
@@ -345,47 +277,20 @@ public final class Calculator {
         return true;
     }
 
-    /// Returns the step a key enters after `ALPHA` in a mode, or `null` if it enters none.
-    private static Step alphaStep(final Key key, final AlphaMode mode) {
-        return switch (mode) {
-            case CONSTANT -> constant(key);
-            case DIGIT_INDEX -> key.digit() >= 0 ? Token.index(key.digit()) : null;
-            case GREEK -> Characters.greek(key) == 0 ? null : new Letter(String.valueOf(Characters.greek(key)));
-            default -> {
-                if (key == Key.FMLA && mode == AlphaMode.CAPITAL) {
-                    yield Token.SPACE;
-                }
-                final var letter = Characters.letter(key);
-                final var c = switch (mode) {
-                    case SMALL -> Character.toLowerCase(letter);
-                    case CAPITAL_INDEX -> letter == 0 ? '\0' : Characters.index(letter);
-                    case SMALL_INDEX -> letter == 0 ? '\0' : Characters.index(Character.toLowerCase(letter));
-                    default -> letter;
-                };
-                yield c == 0 ? null : new Letter(String.valueOf(c));
-            }
-        };
-    }
-
     /// Handles a key while a user formula memory is selected in the WRT or PCL mode.
     private void listKey(final Key key, final boolean shifted) {
         switch (key) {
             case MODE -> this.mode = !shifted;
-            case LEFT -> this.selection = Math.max(0, this.selection - 1);
-            case RIGHT -> this.selection = Math.min(Memory.FORMULAS - 1, this.selection + 1);
+            case LEFT -> this.memories.select(this.memories.selection() - 1);
+            case RIGHT -> this.memories.select(this.memories.selection() + 1);
             case EXE -> {
                 if (this.operation == Operation.WRT) {
-                    this.editing = this.selection;
-                    this.input.clear();
-                    this.input.addAll(this.formulas.get(this.selection));
-                    this.cursor = 0;
-                    this.insert = false;
-                    this.state = State.INPUT;
+                    write(0);
                 }
             }
             case DEL -> {
                 if (shifted && this.operation == Operation.PCL) {
-                    this.formulas.replaceAll(_ -> List.of());
+                    this.memories.deleteAll();
                 }
             }
             default -> {
@@ -394,203 +299,80 @@ public final class Calculator {
         }
     }
 
+    /// Shows the formula of the selected memory for writing.
+    private void write(final int position) {
+        this.writing = true;
+        this.input.clear();
+        this.input.addAll(this.memories.selected().steps());
+        this.cursor = position;
+        this.insert = false;
+        this.state = State.INPUT;
+    }
+
     /// Handles `AC`: in the PCL mode it deletes the selected user formula; in the RUN mode it clears
     /// the display.
     private void allClear() {
         this.shift = false;
         this.alpha = false;
         this.alphaLock = false;
-        this.alphaMode = AlphaMode.CAPITAL;
+        this.alphaMode = KeyTokens.AlphaMode.CAPITAL;
+        this.prefix = Prefix.NONE;
         this.mode = false;
         this.unit = false;
         if (this.operation == Operation.RUN) {
             clear();
         } else if (this.operation == Operation.PCL && this.state == State.LIST) {
-            this.formulas.set(this.selection, List.of());
+            this.memories.delete();
         }
     }
 
     /// Changes the operation mode; a user formula being written is stored.
     private void operation(final Operation next) {
-        if (this.editing >= 0) {
-            this.formulas.set(this.editing, List.copyOf(this.input));
-            this.editing = -1;
+        if (this.writing) {
+            this.memories.store(this.input);
+            this.writing = false;
         }
         clear();
         this.operation = next;
         if (next != Operation.RUN) {
+            this.memories.newMode(this.processor.mode());
             this.state = State.LIST;
         }
     }
 
-    /// The number of formula steps still free in the user formula memory.
-    private int freeSteps() {
-        var used = this.editing >= 0 ? this.input.size() : 0;
-        for (var i = 0; i < Memory.FORMULAS; i++) {
-            if (i != this.editing) {
-                used += this.formulas.get(i).size();
-            }
-        }
-        return Memory.FORMULA_STEPS - used;
-    }
-
-    /// Carries out the user formula of the input line `Prog n`.
-    private void program() {
-        final var name = this.input.size() == 2 ? this.input.get(1).text() : "";
-        final var index = name.length() == 1 ? MEMORY_NAMES.indexOf(name.charAt(0)) : -1;
-        if (index < 0) {
-            fail(new CalculationException(ErrorType.SYNTAX, Math.min(1, this.input.size())), false);
-            return;
-        }
-        final var program = this.formulas.get(index);
-        if (!program.isEmpty()) {
-            start(List.of(new BuiltInFormula.Part(program, List.of(), program)), false, false);
-            this.showProgram = true;
+    /// Selects a calculation mode: while a memory is selected in the WRT mode, the one of its formula.
+    private void calculation(final CalculationMode next) {
+        if (this.operation == Operation.RUN) {
+            this.processor.mode(next);
+            clear();
+        } else if (this.operation == Operation.WRT && !this.writing) {
+            this.memories.mode(next);
         }
     }
 
-    /// Handles the keys with a special meaning in the Base-n mode: number systems, hexadecimal digits
-    /// and logical operations; scientific functions are not available.
-    ///
-    /// @return `true` if the key was handled
-    private boolean baseNKey(final Key key, final boolean shifted) {
-        final Token token = switch (key) {
-            case LOG -> shifted ? Token.BINARY_VALUE : Token.BIN;
-            case LN -> shifted ? Token.OCTAL_VALUE : Token.OCT;
-            case SQRT -> shifted ? Token.DECIMAL_VALUE : Token.DEC;
-            case SQUARE -> shifted ? Token.HEXADECIMAL_VALUE : Token.HEX;
-            case RECIPROCAL -> Token.HEX_A;
-            case DMS -> Token.HEX_B;
-            case HYP -> Token.HEX_C;
-            case SIN -> Token.HEX_D;
-            case COS -> Token.HEX_E;
-            case TAN -> Token.HEX_F;
-            case NEGATE -> shifted ? null : Token.NEG;
-            case ENG -> shifted ? Token.XOR : Token.NOT;
-            case POWER -> shifted ? null : Token.AND;
-            case ROOT -> shifted ? null : Token.OR;
-            case POINT, EXP, DIGIT_0 -> null;
-            default -> Token.SPACE;
-        };
-        if (token == Token.SPACE || (key == Key.DIGIT_0 && !shifted)) {
-            // the key works as in the COMP mode
-            return false;
-        }
-        if (token != null) {
-            enter(token);
-        }
-        return true;
-    }
-
-    /// Handles the keys with a special meaning in the SD and LR modes: data input and the statistical
-    /// values.
-    ///
-    /// @return `true` if the key was handled
-    private boolean statisticsKey(final Key key, final boolean shifted) {
-        if (shifted) {
-            final Token token = switch (key) {
-                case DIGIT_1 -> Token.MEAN_X;
-                case DIGIT_2 -> Token.POPULATION_DEVIATION_X;
-                case DIGIT_3 -> Token.SAMPLE_DEVIATION_X;
-                case DIGIT_4 -> Token.MEAN_Y;
-                case DIGIT_5 -> Token.POPULATION_DEVIATION_Y;
-                case DIGIT_6 -> Token.SAMPLE_DEVIATION_Y;
-                case DIGIT_7 -> Token.REGRESSION_A;
-                case DIGIT_8 -> Token.REGRESSION_B;
-                case DIGIT_9 -> Token.CORRELATION;
-                case TIMES -> Token.ESTIMATE_X;
-                case DIVIDE -> Token.ESTIMATE_Y;
-                case OPEN -> Token.COMMA;
-                case CLOSE -> Token.SEMICOLON;
-                case AC -> Token.SCL;
-                default -> null;
-            };
-            if (token == null) {
-                return false;
-            }
-            enter(token);
-            return true;
-        }
-        switch (key) {
-            case ROOT -> datum(false);
-            case POWER -> datum(true);
-            default -> {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /// Enters the datum of the input line into the statistics with `DT`, or deletes it with `Cl`.
-    /// Without input, `DT` enters the last datum again and `Cl` deletes it.
-    private void datum(final boolean delete) {
-        if (this.state != State.INPUT && this.state != State.RESULT) {
-            return;
-        }
-        final var line = this.state == State.INPUT ? List.copyOf(this.input) : List.<Step>of();
-        try {
-            final BigDecimal[] datum;
-            if (line.isEmpty()) {
-                if (this.lastDatum == null) {
-                    return;
-                }
-                datum = this.lastDatum.clone();
-                if (!delete) {
-                    datum[2] = BigDecimal.ONE;
-                }
-            } else {
-                datum = parseDatum(line);
-            }
-            try {
-                this.statistics.add(datum[0], datum[1], delete ? datum[2].negate() : datum[2]);
-            } catch (final ArithmeticException e) {
-                throw new CalculationException(ErrorType.MATH, line.size());
-            }
-            this.lastDatum = delete ? null : datum;
-            this.displayed = datum[0];
-            this.lower = Formatter.format(datum[0], this.format);
-        } catch (final CalculationException e) {
-            fail(e, false);
-            return;
-        }
-        this.input.clear();
-        this.cursor = 0;
-        this.insert = false;
-        this.parts = null;
-        this.label = "";
-        this.state = State.RESULT;
-    }
-
-    /// Reads `x`, `x;n`, `x,y` or `x,y;n` from the input line.
-    private BigDecimal[] parseDatum(final List<Step> line) throws CalculationException {
-        final var comma = line.indexOf(Token.COMMA);
-        final var semicolon = line.indexOf(Token.SEMICOLON);
-        final var xEnd = comma >= 0 ? comma : semicolon >= 0 ? semicolon : line.size();
-        final var pair = this.calculation == CalculationMode.LR;
-        if (pair != (comma >= 0) || (semicolon >= 0 && semicolon < comma)) {
-            throw new CalculationException(ErrorType.SYNTAX, pair ? xEnd : comma);
-        }
-        final var yEnd = semicolon >= 0 ? semicolon : line.size();
-        final var x = Evaluator.evaluate(line, 0, xEnd, this.context).value();
-        final var y = pair ? Evaluator.evaluate(line, comma + 1, yEnd, this.context).value() : BigDecimal.ZERO;
-        final var frequency = semicolon >= 0
-                ? Evaluator.evaluate(line, semicolon + 1, line.size(), this.context).value() : BigDecimal.ONE;
-        return new BigDecimal[] {x, y, frequency};
+    /// The calculation mode: in the WRT mode the one of the selected user formula memory.
+    private CalculationMode calculation() {
+        return this.operation == Operation.WRT ? this.memories.mode() : this.processor.mode();
     }
 
     /// Handles a key in the input, prompt or result state.
-    private void key(final Key key, final boolean shifted) {
-        if (this.calculation == CalculationMode.BASE_N && baseNKey(key, shifted)) {
+    ///
+    /// @param before the prefix pressed before the key
+    private void key(final Key key, final boolean shifted, final Prefix before) {
+        final var calculation = calculation();
+        if (calculation == CalculationMode.BASE_N && KeyTokens.changedInBaseN(key, shifted)) {
+            final var token = KeyTokens.baseN(key, shifted);
+            if (token != null) {
+                enter(token);
+            }
             return;
         }
-        if ((this.calculation == CalculationMode.SD || this.calculation == CalculationMode.LR)
-                && statisticsKey(key, shifted)) {
+        if ((calculation == CalculationMode.SD || calculation == CalculationMode.LR) && statisticsKey(key, shifted)) {
             return;
         }
         final var digit = key.digit();
         if (digit >= 0) {
-            if (this.superscript) {
-                this.superscript = false;
+            if (before == Prefix.SUPERSCRIPT) {
                 enter(Token.superscript(digit));
             } else if (shifted) {
                 if (digit == 0) {
@@ -601,20 +383,22 @@ public final class Calculator {
             }
             return;
         }
-        this.superscript = false;
-        final var wasHyp = this.hyp;
-        this.hyp = false;
+        final var hyperbolic = before == Prefix.HYPERBOLIC || before == Prefix.INVERSE_HYPERBOLIC;
         switch (key) {
             case MODE -> {
                 this.mode = !shifted;
                 this.unit = shifted;
             }
-            case HYP -> this.hyp = !wasHyp;
+            case HYP -> {
+                if (!hyperbolic) {
+                    this.prefix = shifted ? Prefix.INVERSE_HYPERBOLIC : Prefix.HYPERBOLIC;
+                }
+            }
             case POWER -> {
                 if (shifted) {
                     enter(Token.POWER);
                 } else {
-                    this.superscript = true;
+                    this.prefix = Prefix.SUPERSCRIPT;
                 }
             }
             case LEFT -> {
@@ -653,9 +437,10 @@ public final class Calculator {
                     enter(Token.DMS);
                 }
             }
-            case SIN, COS, TAN -> enter(trigonometric(key, shifted, wasHyp));
+            case SIN, COS, TAN ->
+                enter(KeyTokens.trigonometric(key, shifted || before == Prefix.INVERSE_HYPERBOLIC, hyperbolic));
             default -> {
-                final var token = token(key, shifted);
+                final var token = KeyTokens.comp(key, shifted);
                 if (token != null) {
                     enter(token);
                 }
@@ -663,62 +448,54 @@ public final class Calculator {
         }
     }
 
-    /// Returns the token of a key without special handling, or `null` if the key has no function in
-    /// the COMP mode.
-    private static Token token(final Key key, final boolean shifted) {
-        return switch (key) {
-            case POINT -> shifted ? Token.RANDOM : Token.POINT;
-            case EXP -> shifted ? Token.PI : Token.EXP;
-            case PLUS -> shifted ? null : Token.PLUS;
-            case MINUS -> shifted ? null : Token.MINUS;
-            case TIMES -> shifted ? null : Token.TIMES;
-            case DIVIDE -> shifted ? null : Token.DIVIDE;
-            case SQRT -> shifted ? null : Token.SQRT;
-            case SQUARE -> shifted ? Token.ABS : Token.SQUARE;
-            case LOG -> shifted ? Token.TEN_POWER : Token.LOG;
-            case LN -> shifted ? Token.E_POWER : Token.LN;
-            case RECIPROCAL -> shifted ? Token.FACTORIAL : Token.RECIPROCAL;
-            case NEGATE -> shifted ? Token.EQUALS : Token.NEGATE;
-            case STORE -> shifted ? Token.CONTINUE : Token.STORE;
-            case OPEN -> shifted ? null : Token.OPEN;
-            case CLOSE -> shifted ? null : Token.CLOSE;
-            case ROOT -> shifted ? Token.CBRT : Token.ROOT;
-            case COLON -> shifted ? Token.DISPLAY : Token.COLON;
-            case PROG -> shifted ? Token.CONSTANT_MEMORY : Token.PROG;
-            default -> null;
-        };
-    }
-
-    /// Returns the scientific constant of a key after `ALPHA CONST`, or `null`.
-    private static Token constant(final Key key) {
-        return switch (key) {
-            case DIGIT_1 -> Token.LIGHT_SPEED;
-            case DIGIT_2 -> Token.PLANCK;
-            case DIGIT_3 -> Token.GRAVITATION;
-            case DIGIT_4 -> Token.ELEMENTARY_CHARGE;
-            case DIGIT_5 -> Token.ELECTRON_MASS;
-            case DIGIT_6 -> Token.ATOMIC_MASS;
-            case DIGIT_7 -> Token.AVOGADRO;
-            case DIGIT_8 -> Token.BOLTZMANN;
-            case DIGIT_9 -> Token.MOLAR_VOLUME;
-            case PLUS -> Token.FREE_FALL;
-            case MINUS -> Token.GAS_CONSTANT;
-            case TIMES -> Token.PERMITTIVITY;
-            case DIVIDE -> Token.PERMEABILITY;
-            default -> null;
-        };
-    }
-
-    private static Token trigonometric(final Key key, final boolean shifted, final boolean hyperbolic) {
-        final Token[] tokens;
-        if (hyperbolic) {
-            tokens = shifted ? new Token[] {Token.ASINH, Token.ACOSH, Token.ATANH}
-                    : new Token[] {Token.SINH, Token.COSH, Token.TANH};
-        } else {
-            tokens = shifted ? new Token[] {Token.ASIN, Token.ACOS, Token.ATAN}
-                    : new Token[] {Token.SIN, Token.COS, Token.TAN};
+    /// Handles the keys with a special meaning in the SD and LR modes: data input and the statistical
+    /// values.
+    ///
+    /// @return `true` if the key was handled
+    private boolean statisticsKey(final Key key, final boolean shifted) {
+        if (shifted) {
+            final var token = KeyTokens.statistics(key);
+            if (token != null) {
+                enter(token);
+            }
+            return token != null || key == Key.SQUARE;
         }
-        return tokens[key.ordinal() - Key.SIN.ordinal()];
+        if (key == Key.ROOT || key == Key.POWER) {
+            datum(key == Key.POWER);
+            return true;
+        }
+        return false;
+    }
+
+    /// Enters the datum of the input line into the statistics with `DT`, or deletes it with `Cl`.
+    /// Variables are read with their current values. Without input, `DT` enters the last datum again and
+    /// `Cl` deletes it. In the WRT mode they become steps of the formula.
+    private void datum(final boolean delete) {
+        if (this.writing) {
+            enter(delete ? Token.DATA_DELETE : Token.DATA_INPUT);
+            return;
+        }
+        if (this.state != State.INPUT && this.state != State.RESULT) {
+            return;
+        }
+        final var repeated = this.state == State.RESULT || this.input.isEmpty();
+        if (repeated && !this.processor.hasDatum()) {
+            return;
+        }
+        this.program = null;
+        try {
+            this.lower = repeated ? this.processor.repeatDatum(delete)
+                    : this.processor.datum(this.input, 0, this.input.size(), delete);
+        } catch (final CalculationException e) {
+            fail(e, Place.LINE);
+            return;
+        }
+        this.engineeringExponent = null;
+        this.input.clear();
+        this.cursor = 0;
+        this.insert = false;
+        this.label = "";
+        this.state = State.RESULT;
     }
 
     /// Handles the key after `MODE` or `SHIFT MODE`.
@@ -741,15 +518,12 @@ public final class Calculator {
                     return;
                 }
                 case PLUS, MINUS, TIMES, DIVIDE -> {
-                    if (this.operation == Operation.RUN) {
-                        this.calculation = switch (key) {
-                            case MINUS -> CalculationMode.BASE_N;
-                            case TIMES -> CalculationMode.SD;
-                            case DIVIDE -> CalculationMode.LR;
-                            default -> CalculationMode.COMP;
-                        };
-                        clear();
-                    }
+                    calculation(switch (key) {
+                        case MINUS -> CalculationMode.BASE_N;
+                        case TIMES -> CalculationMode.SD;
+                        case DIVIDE -> CalculationMode.LR;
+                        default -> CalculationMode.COMP;
+                    });
                     return;
                 }
                 default -> {
@@ -758,7 +532,7 @@ public final class Calculator {
             }
         }
         if (this.state == State.PAUSED || this.state == State.ERROR || this.state == State.LIST
-                || this.calculation == CalculationMode.BASE_N) {
+                || calculation() == CalculationMode.BASE_N) {
             // angle units and display formats cannot be specified in the Base-n mode
             return;
         }
@@ -781,7 +555,7 @@ public final class Calculator {
             case DIGIT_8 -> enter(Token.SCI);
             case DIGIT_9 -> enter(Token.NORM);
             default -> {
-                // Base-n, SD and LR are not available yet
+                // no mode
             }
         }
     }
@@ -797,19 +571,18 @@ public final class Calculator {
         if (this.state == State.RESULT) {
             this.input.clear();
             if (continues(step)) {
-                this.input.add(this.calculation == CalculationMode.BASE_N
-                        ? new Literal(this.displayed, this.radix.format(this.displayed.longValue()))
-                        : Formatter.literal(this.displayed));
+                this.input.add(this.processor.literal());
             }
             this.cursor = this.input.size();
             this.insert = false;
             this.state = State.INPUT;
+            this.program = null;
         }
         this.engineeringExponent = null;
         this.look = false;
         final var line = line();
         if (this.insert || this.cursor == line.size()) {
-            if (this.editing >= 0 ? freeSteps() <= 0 : line.size() >= MAX_STEPS) {
+            if (this.writing ? freeSteps() <= 0 : line.size() >= MAX_STEPS) {
                 return;
             }
             line.add(this.cursor, step);
@@ -822,6 +595,7 @@ public final class Calculator {
     private static boolean continues(final Step step) {
         return step instanceof final Token token && switch (token.kind()) {
             case BINARY, POSTFIX, SUPERSCRIPT, STORE -> true;
+            case BASE_N -> token == Token.AND || token == Token.OR || token == Token.XOR;
             default -> false;
         };
     }
@@ -829,7 +603,7 @@ public final class Calculator {
     private void cursorLeft() {
         switch (this.state) {
             case RESULT -> {
-                if (this.builtIn) {
+                if (builtIn()) {
                     shiftFormula(-1);
                 } else {
                     edit(this.input.size());
@@ -856,7 +630,7 @@ public final class Calculator {
     private void cursorRight() {
         switch (this.state) {
             case RESULT -> {
-                if (this.builtIn) {
+                if (builtIn()) {
                     shiftFormula(1);
                 } else {
                     edit(0);
@@ -891,6 +665,9 @@ public final class Calculator {
     private void edit(final int position) {
         this.state = State.INPUT;
         this.error = null;
+        if (this.lower == null) {
+            this.lower = NumberDisplay.ZERO;
+        }
         this.insert = false;
         this.cursor = position;
         this.engineeringExponent = null;
@@ -898,16 +675,17 @@ public final class Calculator {
 
     /// Goes to the position of an error, if it can be corrected.
     private void correct() {
-        if (this.entryError) {
-            final var name = this.pending.getFirst();
-            this.label = field(name) + "?";
-            this.lower = Formatter.format(variable(name), this.format);
-            this.state = State.PROMPT;
-            this.cursor = Math.min(this.error.position(), this.entry.size());
-            this.insert = false;
+        final var position = this.error.position();
+        if (this.place == Place.ENTRY) {
+            prompt(position);
             this.error = null;
-        } else if (!this.builtIn && this.parts != null) {
-            edit(Math.min(this.error.position(), this.input.size()));
+        } else if (this.place == Place.FORMULA) {
+            final var memory = this.programMemory;
+            operation(Operation.WRT);
+            this.memories.select(memory);
+            write(position);
+        } else if (!builtIn()) {
+            edit(Math.min(position, this.input.size()));
         }
     }
 
@@ -915,6 +693,7 @@ public final class Calculator {
         if (this.state != State.INPUT && this.state != State.PROMPT) {
             return;
         }
+        this.look = false;
         final var line = line();
         if (this.cursor < line.size()) {
             line.remove(this.cursor);
@@ -931,19 +710,16 @@ public final class Calculator {
         this.state = State.INPUT;
         this.shift = false;
         this.alpha = false;
-        this.hyp = false;
-        this.superscript = false;
+        this.prefix = Prefix.NONE;
         this.mode = false;
         this.unit = false;
-        this.alphaMode = AlphaMode.CAPITAL;
+        this.alphaMode = KeyTokens.AlphaMode.CAPITAL;
         this.error = null;
         this.engineeringExponent = null;
-        this.displayed = BigDecimal.ZERO;
+        this.processor.clearDisplayed();
         this.lower = NumberDisplay.ZERO;
         this.label = "";
-        this.parts = null;
-        this.builtIn = false;
-        this.showProgram = false;
+        this.program = null;
         this.look = false;
     }
 
@@ -951,89 +727,48 @@ public final class Calculator {
         switch (this.state) {
             case PROMPT -> accept();
             case RESULT -> {
-                if (this.parts != null) {
-                    start(this.parts, this.builtIn, this.cyclic);
+                if (this.program != null) {
+                    start(this.program.restarted(), this.programMemory);
                 }
             }
             default -> {
-                if (this.editing >= 0) {
+                if (this.writing) {
                     return;
                 }
                 if (!this.input.isEmpty() && this.input.getFirst() == Token.PROG) {
                     this.insert = false;
-                    program();
+                    executeMemory();
                 } else if (!this.input.isEmpty()) {
                     this.insert = false;
-                    this.showProgram = false;
-                    final var program = List.copyOf(this.input);
-                    start(List.of(new BuiltInFormula.Part(program, List.of(), program)), false, false);
+                    start(Program.of(List.copyOf(this.input)), -1);
                 }
             }
         }
     }
 
-    /// Handles `FMLA`: recalls the formula whose number was entered, or the next one; with `SHIFT`
-    /// the previous one.
-    private void formulaKey(final boolean shifted) {
-        if (this.calculation == CalculationMode.BASE_N) {
-            // formulas cannot be used in the Base-n mode
+    /// Carries out the user formula of the input line `Prog n` in its calculation mode, which stays
+    /// selected.
+    private void executeMemory() {
+        final var index = this.input.size() == 2 ? FormulaMemories.index(this.input.get(1).text()) : -1;
+        if (index < 0) {
+            fail(new CalculationException(ErrorType.SYNTAX, 1), Place.LINE);
             return;
         }
-        if (this.editing >= 0) {
-            // in the WRT mode, FMLA inserts the formula recalled before
-            if (this.formulaNumber > 0 && !shifted) {
-                FormulaLibrary.formula(this.formulaNumber).parts().getFirst().display().forEach(this::enter);
+        final var formula = this.memories.get(index);
+        if (!formula.isFree()) {
+            if (formula.mode() != this.processor.mode()) {
+                this.processor.mode(formula.mode());
             }
-            return;
-        }
-        final var running = this.builtIn && this.state != State.INPUT && this.state != State.ERROR;
-        if (running || (this.state == State.INPUT && this.input.isEmpty() && this.formulaNumber > 0)) {
-            final var step = running ? (shifted ? -1 : 1) : 0;
-            recall(Math.floorMod(this.formulaNumber - 1 + step, FormulaLibrary.SIZE) + 1);
-            return;
-        }
-        if (this.state != State.INPUT) {
-            return;
-        }
-        var number = 0;
-        for (final var step : this.input) {
-            if (!(step instanceof final Token token && token.kind() == Token.Kind.DIGIT)
-                    || number > FormulaLibrary.SIZE) {
-                number = -1;
-                break;
-            }
-            number = number * 10 + token.digit();
-        }
-        if (this.input.isEmpty()) {
-            number = 1;
-        }
-        if (number >= 1 && number <= FormulaLibrary.SIZE) {
-            recall(number);
-        } else {
-            this.error = new CalculationException(ErrorType.SYNTAX, 0);
-            this.entryError = false;
-            this.state = State.ERROR;
+            start(Program.of(formula.steps()), index);
         }
     }
 
-    /// Recalls a built-in formula and starts it.
-    private void recall(final int number) {
-        final var formula = FormulaLibrary.formula(number);
-        this.formulaNumber = number;
-        this.input.clear();
-        this.cursor = 0;
-        start(formula.parts(), true, formula.cyclic());
-    }
-
-    /// Starts a program from its first part.
-    private void start(final List<BuiltInFormula.Part> program, final boolean formula, final boolean cycle) {
-        this.parts = program;
-        this.builtIn = formula;
-        this.cyclic = cycle;
-        this.part = 0;
-        this.statement = 0;
-        this.prepared = false;
-        this.known.clear();
+    /// Starts a program.
+    ///
+    /// @param memory the memory if the program is a user formula, else -1
+    private void start(final Program next, final int memory) {
+        this.program = next;
+        this.programMemory = memory;
         this.offset = 0;
         this.label = "";
         resume();
@@ -1041,76 +776,39 @@ public final class Calculator {
 
     /// Carries out the program up to the next prompt, pause or its end.
     private void resume() {
-        while (true) {
-            final var current = this.parts.get(this.part);
-            final var steps = current.program();
-            if (this.shown != current.display()) {
-                this.shown = current.display();
+        final Program.Stop stop;
+        try {
+            stop = this.program.run(this.processor);
+        } catch (final CalculationException e) {
+            fail(e, this.programMemory >= 0 ? Place.FORMULA : Place.LINE);
+            return;
+        } finally {
+            if (this.shown != this.program.display()) {
+                this.shown = this.program.display();
                 this.offset = 0;
             }
-            final var to = statementEnd(steps, this.statement);
-            if (!this.prepared) {
-                this.prepared = true;
-                this.pending.clear();
-                if (this.builtIn) {
-                    if (this.statement == 0) {
-                        this.pending.addAll(current.inputs());
-                    }
-                } else {
-                    Evaluator.variables(steps, this.statement, to).stream()
-                            .filter(name -> !this.known.contains(name)).forEach(this.pending::add);
-                }
-            }
-            if (!this.pending.isEmpty()) {
-                prompt();
-                return;
-            }
-            try {
-                statement(steps, this.statement, to);
-            } catch (final CalculationException e) {
-                fail(e, false);
-                return;
-            }
-            this.prepared = false;
-            if (to < steps.size()) {
-                final var separator = steps.get(to);
-                this.statement = to + 1;
-                if (separator != Token.COLON) {
-                    this.known.clear();
-                }
-                if (separator != Token.CONTINUE) {
-                    this.state = State.PAUSED;
-                    return;
-                }
-            } else if (this.part + 1 < this.parts.size() || this.cyclic) {
-                this.part = (this.part + 1) % this.parts.size();
-                this.statement = 0;
-                this.state = State.PAUSED;
-                return;
-            } else {
-                this.state = State.RESULT;
-                return;
-            }
         }
+        this.engineeringExponent = null;
+        if (stop == Program.Stop.PROMPT) {
+            this.entry.clear();
+            prompt(0);
+            return;
+        }
+        final var outcome = this.program.outcome();
+        this.lower = outcome.number();
+        this.label = outcome.variable() == null ? "" : field(outcome.variable()) + "=";
+        this.state = stop == Program.Stop.PAUSE ? State.PAUSED : State.RESULT;
     }
 
-    private static int statementEnd(final List<Step> steps, final int from) {
-        var to = from;
-        while (to < steps.size() && !(steps.get(to) instanceof final Token token
-                && token.kind() == Token.Kind.SEPARATOR)) {
-            to++;
-        }
-        return to;
-    }
-
-    /// Asks for the value of the next pending variable.
-    private void prompt() {
-        final var name = this.pending.getFirst();
+    /// Asks for the value of a variable.
+    ///
+    /// @param position the position of the cursor in the entry
+    private void prompt(final int position) {
+        final var name = this.program.variable();
         this.state = State.PROMPT;
         this.label = field(name) + "?";
-        this.lower = Formatter.format(variable(name), this.format);
-        this.entry.clear();
-        this.cursor = 0;
+        this.lower = this.processor.variable(name);
+        this.cursor = position;
         this.insert = false;
         this.look = false;
     }
@@ -1118,142 +816,92 @@ public final class Calculator {
     /// Takes the entered value for the prompted variable; without an entry the variable keeps its
     /// value.
     private void accept() {
-        final var name = this.pending.getFirst();
         if (!this.entry.isEmpty()) {
             try {
-                this.variables.put(name, Evaluator.evaluate(this.entry, 0, this.entry.size(), this.context).value());
+                this.processor.variable(this.program.variable(), this.entry);
             } catch (final CalculationException e) {
-                fail(e, true);
+                fail(e, Place.ENTRY);
                 return;
             }
         }
-        this.known.add(name);
-        this.pending.removeFirst();
-        this.entry.clear();
-        this.cursor = 0;
+        this.program.answered();
         resume();
     }
 
-    private void fail(final CalculationException e, final boolean inEntry) {
+    /// Tells whether the program is a built-in formula.
+    private boolean builtIn() {
+        return this.program != null && this.program.builtIn();
+    }
+
+    /// The number of steps still free in the user formula memory.
+    private int freeSteps() {
+        return this.writing ? this.memories.freeSteps(this.input.size()) : this.memories.freeSteps();
+    }
+
+    /// Handles `FMLA`: recalls the formula whose number was entered, also instead of the value of a
+    /// variable. Without a number, it goes from a running formula to the next one, with `SHIFT` to the
+    /// previous one; in the empty input line it recalls the last formula again.
+    private void formulaKey(final boolean shifted) {
+        if (calculation() == CalculationMode.BASE_N) {
+            // formulas cannot be used in the Base-n mode
+            return;
+        }
+        if (this.writing) {
+            // in the WRT mode, FMLA enters the formula recalled before, like keys typed at the cursor
+            if (this.formulaNumber > 0 && !shifted) {
+                FormulaLibrary.formula(this.formulaNumber).parts().getFirst().display().forEach(this::enter);
+            }
+            return;
+        }
+        if (this.state == State.PROMPT && !this.entry.isEmpty() && !shifted) {
+            recall(this.entry, Place.ENTRY);
+            return;
+        }
+        final var running = builtIn() && this.state != State.INPUT && this.state != State.ERROR;
+        if (running || (this.state == State.INPUT && this.input.isEmpty() && this.formulaNumber > 0)) {
+            final var step = running ? (shifted ? -1 : 1) : 0;
+            recall(Math.floorMod(this.formulaNumber - 1 + step, FormulaLibrary.SIZE) + 1);
+            return;
+        }
+        if (this.state == State.INPUT) {
+            recall(this.input.isEmpty() ? List.of(Token.DIGIT_1) : this.input, Place.LINE);
+        }
+    }
+
+    /// Recalls the built-in formula with an entered number.
+    private void recall(final List<Step> digits, final Place from) {
+        var number = 0;
+        for (final var step : digits) {
+            if (!(step instanceof final Token token && token.kind() == Token.Kind.DIGIT)
+                    || number > FormulaLibrary.SIZE) {
+                number = -1;
+                break;
+            }
+            number = number * 10 + token.digit();
+        }
+        if (number >= 1 && number <= FormulaLibrary.SIZE) {
+            recall(number);
+        } else {
+            fail(new CalculationException(ErrorType.SYNTAX, 0), from);
+        }
+    }
+
+    /// Recalls a built-in formula and starts it; the values entered for its variables before are cleared.
+    private void recall(final int number) {
+        final var formula = FormulaLibrary.formula(number);
+        formula.parts().forEach(part -> this.processor.clearVariables(part.inputs()));
+        this.formulaNumber = number;
+        this.input.clear();
+        this.cursor = 0;
+        start(Program.of(formula), -1);
+    }
+
+    private void fail(final CalculationException e, final Place at) {
         this.error = e;
-        this.entryError = inEntry;
+        this.place = at;
         this.state = State.ERROR;
         this.lower = null;
         this.label = "";
-    }
-
-    /// Carries out one calculation or command and displays its result.
-    private void statement(final List<Step> steps, final int from, final int to) throws CalculationException {
-        if (from == to) {
-            throw new CalculationException(ErrorType.SYNTAX, from);
-        }
-        this.label = "";
-        if (steps.get(from) instanceof final Token token && token.kind() == Token.Kind.COMMAND) {
-            command(steps, token, from, to);
-        } else if (this.calculation == CalculationMode.BASE_N) {
-            baseN(steps, from, to);
-        } else {
-            final var result = Evaluator.evaluate(steps, from, to, this.context);
-            if (result.memory() >= 0) {
-                this.constants[result.memory()] = result.value();
-            } else {
-                this.answer = result.value();
-            }
-            if (result.variable() != null) {
-                this.variables.put(result.variable(), result.value());
-                this.known.add(result.variable());
-                this.label = field(result.variable()) + "=";
-            }
-            this.displayed = result.value();
-        }
-        this.engineeringExponent = null;
-        this.lower = show(this.displayed, from);
-    }
-
-    /// Carries out a calculation of the Base-n mode, optionally stored in a constant memory.
-    private void baseN(final List<Step> steps, final int from, final int to) throws CalculationException {
-        var end = to;
-        var memory = -1;
-        if (to - from >= 3 && steps.get(to - 3) == Token.STORE && steps.get(to - 2) == Token.CONSTANT_MEMORY
-                && steps.get(to - 1) instanceof final Token digit && digit.kind() == Token.Kind.DIGIT) {
-            end = to - 3;
-            memory = digit.digit();
-        }
-        final var baseNContext = new BaseNEvaluator.Context() {
-            @Override
-            public BigDecimal answer() {
-                return Calculator.this.answer;
-            }
-
-            @Override
-            public BigDecimal constant(final int index) {
-                return Calculator.this.constants[index];
-            }
-        };
-        final var value = BigDecimal.valueOf(BaseNEvaluator.evaluate(steps, from, end, this.radix, baseNContext));
-        if (memory >= 0) {
-            this.constants[memory] = value;
-        } else {
-            this.answer = value;
-        }
-        this.displayed = value;
-    }
-
-    /// Formats a value for the lower display: in the Base-n mode in the standard number system.
-    ///
-    /// @param position the position of the calculation, for the error of a value that does not fit
-    private NumberDisplay show(final BigDecimal value, final int position) throws CalculationException {
-        if (this.calculation != CalculationMode.BASE_N) {
-            return Formatter.format(value, this.format);
-        }
-        final var text = DecimalMath.isInteger(value) && value.toBigInteger().bitLength() < Long.SIZE
-                ? this.radix.format(value.longValue()) : null;
-        if (text == null) {
-            throw new CalculationException(ErrorType.MATH, position);
-        }
-        return new NumberDisplay(text, "");
-    }
-
-    private void command(final List<Step> steps, final Token command, final int from, final int to)
-            throws CalculationException {
-        final var length = command == Token.FIX || command == Token.SCI ? 2 : 1;
-        if (to - from != length) {
-            throw new CalculationException(ErrorType.SYNTAX, Math.min(from + length, to));
-        }
-        switch (command) {
-            case DEG -> this.angleUnit = AngleUnit.DEGREES;
-            case RAD -> this.angleUnit = AngleUnit.RADIANS;
-            case GRA -> this.angleUnit = AngleUnit.GRADS;
-            case NORM -> this.format = DisplayFormat.NORM;
-            case FIX, SCI -> {
-                if (!(steps.get(from + 1) instanceof final Token token && token.kind() == Token.Kind.DIGIT)) {
-                    throw new CalculationException(ErrorType.SYNTAX, from + 1);
-                }
-                final var digits = token.digit();
-                this.format = command == Token.FIX ? new DisplayFormat(DisplayFormat.Mode.FIX, digits)
-                        : new DisplayFormat(DisplayFormat.Mode.SCI, digits == 0 ? 10 : digits);
-            }
-            case RND -> {
-                this.displayed = round(this.displayed);
-                this.answer = this.displayed;
-            }
-            case MCL -> Arrays.fill(this.constants, BigDecimal.ZERO);
-            case SCL -> this.statistics.clear();
-            case BIN -> this.radix = Radix.BINARY;
-            case OCT -> this.radix = Radix.OCTAL;
-            case DEC -> this.radix = Radix.DECIMAL;
-            case HEX -> this.radix = Radix.HEXADECIMAL;
-            default -> throw new IllegalStateException(command.name());
-        }
-    }
-
-    /// Rounds a value to the digits of the current display format.
-    private BigDecimal round(final BigDecimal value) {
-        return Precision.internal(switch (this.format.mode()) {
-            case FIX -> value.setScale(this.format.digits(), RoundingMode.HALF_UP);
-            case SCI -> value.round(new MathContext(this.format.digits(), RoundingMode.HALF_UP));
-            case NORM -> value.round(Precision.DISPLAY);
-        });
     }
 
     /// Shifts the decimal point of the displayed result by three places: to the right with `ENG`, to
@@ -1263,9 +911,9 @@ public final class Calculator {
             return;
         }
         final var exponent = this.engineeringExponent == null
-                ? Formatter.engineeringExponent(this.displayed) + (left ? 3 : 0)
+                ? Formatter.engineeringExponent(this.processor.displayed()) + (left ? 3 : 0)
                 : this.engineeringExponent + (left ? 3 : -3);
-        final var display = Formatter.engineering(this.displayed, exponent);
+        final var display = Formatter.engineering(this.processor.displayed(), exponent);
         if (display != null) {
             this.engineeringExponent = exponent;
             this.lower = display;
@@ -1277,21 +925,18 @@ public final class Calculator {
         if (this.state != State.RESULT) {
             return;
         }
-        final var display = Formatter.sexagesimal(this.displayed);
+        final var display = Formatter.sexagesimal(this.processor.displayed());
         if (display == null) {
-            fail(new CalculationException(ErrorType.MATH, this.input.size()), false);
+            fail(new CalculationException(ErrorType.MATH, this.input.size()), Place.LINE);
         } else {
             this.lower = display;
         }
     }
 
-    private BigDecimal variable(final String name) {
-        return this.variables.getOrDefault(name, BigDecimal.ZERO);
-    }
-
-    /// The name of a variable right-aligned in the two-character field of the lower display.
+    /// The name of a variable right-aligned in the two-character field of the lower display; further
+    /// indices of a longer name do not fit.
     private static String field(final String name) {
-        return name.length() < 2 ? " " + name : name;
+        return name.length() < 2 ? " " + name : name.substring(0, 2);
     }
 
     /// Tells whether the upper display shows the value being entered rather than the formula.
@@ -1303,18 +948,10 @@ public final class Calculator {
     private boolean showsFormula() {
         return switch (this.state) {
             case PROMPT -> !showsEntry();
-            case RESULT, PAUSED -> this.parts != null && (this.builtIn || this.showProgram || !this.label.isEmpty());
+            case RESULT, PAUSED -> this.program != null && (builtIn() || this.programMemory >= 0
+                    || this.program.message() || !this.label.isEmpty());
             default -> false;
         };
-    }
-
-    /// The list of user formula memories: `P`, a blank and the names, a used memory shown as `_`.
-    private String memoryList() {
-        final var text = new StringBuilder("P ");
-        for (var i = 0; i < Memory.FORMULAS; i++) {
-            text.append(this.formulas.get(i).isEmpty() ? MEMORY_NAMES.charAt(i) : '_');
-        }
-        return text.toString();
     }
 
     /// Returns the text of the upper display: the input line, the formula being carried out, the
@@ -1330,11 +967,21 @@ public final class Calculator {
         }
         return switch (this.state) {
             case INPUT -> text(this.input, this.input.size());
-            case LIST -> memoryList();
+            case LIST -> this.memories.list();
             case PROMPT -> text(this.entry, this.entry.size());
-            case ERROR -> this.error.type().message();
+            case ERROR -> errorMessage();
             default -> "";
         };
+    }
+
+    /// The error message; after the name of the memory if the error is in a user formula.
+    private String errorMessage() {
+        final var message = this.error.type().message();
+        if (this.place != Place.FORMULA) {
+            return message;
+        }
+        final var name = FormulaMemories.name(this.programMemory);
+        return name + " ".repeat(DISPLAY_WIDTH - name.length() - message.length()) + message;
     }
 
     /// Returns the index of the first character of [#upper()] that is visible when no cursor is
@@ -1354,7 +1001,7 @@ public final class Calculator {
         }
         return switch (this.state) {
             case INPUT -> text(this.input, this.cursor).length();
-            case LIST -> 2 + this.selection;
+            case LIST -> 2 + this.memories.selection();
             case PROMPT -> showsFormula() ? -1 : text(this.entry, this.cursor).length();
             default -> -1;
         };
@@ -1373,7 +1020,7 @@ public final class Calculator {
     /// @return `true` from the 73rd step on, and when 6 or fewer steps of the user formula memory
     ///         are free
     public boolean blockCursor() {
-        return this.editing >= 0 ? freeSteps() <= FEW_STEPS : line().size() >= BLOCK_CURSOR_FROM;
+        return this.writing ? freeSteps() <= FEW_STEPS : line().size() >= BLOCK_CURSOR_FROM;
     }
 
     /// Returns the number on the lower display.
@@ -1386,8 +1033,12 @@ public final class Calculator {
         if (this.state == State.LIST) {
             return new NumberDisplay(String.valueOf(freeSteps()), "");
         }
-        if (this.editing >= 0) {
+        if (this.writing) {
             return new NumberDisplay(String.valueOf(this.cursor), "");
+        }
+        if (this.state == State.ERROR && this.place == Place.FORMULA) {
+            // the step number the WRT mode shows at the error
+            return new NumberDisplay(String.valueOf(this.error.position()), "");
         }
         return this.state == State.INPUT && !this.input.isEmpty() ? null : this.lower;
     }
@@ -1400,7 +1051,8 @@ public final class Calculator {
         if (!this.powered) {
             return "";
         }
-        if (this.state == State.LIST || this.editing >= 0) {
+        if (this.state == State.LIST || this.writing
+                || this.state == State.ERROR && this.place == Place.FORMULA) {
             return " S=";
         }
         return switch (this.state) {
@@ -1423,8 +1075,8 @@ public final class Calculator {
         if (this.mode || this.unit) {
             indicators.add(Indicator.MODE);
         }
-        switch (this.calculation) {
-            case BASE_N -> indicators.add(switch (this.radix) {
+        switch (calculation()) {
+            case BASE_N -> indicators.add(switch (this.processor.radix()) {
                 case BINARY -> Indicator.BINARY;
                 case OCTAL -> Indicator.OCTAL;
                 case DECIMAL -> Indicator.DECIMAL;
@@ -1446,24 +1098,25 @@ public final class Calculator {
                 // no indicator in the RUN mode
             }
         }
-        if (this.superscript) {
-            indicators.add(Indicator.POWER);
-        }
-        if (this.hyp) {
-            indicators.add(Indicator.HYP);
+        switch (this.prefix) {
+            case SUPERSCRIPT -> indicators.add(Indicator.POWER);
+            case HYPERBOLIC, INVERSE_HYPERBOLIC -> indicators.add(Indicator.HYP);
+            default -> {
+                // no indicator
+            }
         }
         if (this.state == State.PAUSED) {
             indicators.add(Indicator.DISP);
         }
-        switch (this.format.mode()) {
+        switch (this.processor.format().mode()) {
             case FIX -> indicators.add(Indicator.FIX);
             case SCI -> indicators.add(Indicator.SCI);
             default -> {
                 // no indicator
             }
         }
-        if (this.calculation != CalculationMode.BASE_N) {
-            indicators.add(switch (this.angleUnit) {
+        if (calculation() != CalculationMode.BASE_N) {
+            indicators.add(switch (this.processor.angleUnit()) {
                 case DEGREES -> Indicator.DEGREES;
                 case RADIANS -> Indicator.RADIANS;
                 case GRADS -> Indicator.GRADS;
@@ -1483,57 +1136,15 @@ public final class Calculator {
     ///
     /// @return the settings and memories
     public Memory memory() {
-        final var programs = new ArrayList<>(this.formulas);
-        if (this.editing >= 0) {
-            programs.set(this.editing, List.copyOf(this.input));
-        }
-        return new Memory(this.angleUnit, this.format, this.calculation, this.radix, List.of(this.constants),
-                this.answer, this.variables, programs);
+        return this.processor.memory(this.writing ? this.memories.all(this.input) : this.memories.all());
     }
 
     /// Restores what the calculator kept while switched off.
     ///
     /// @param memory the settings and memories
     public void restore(final Memory memory) {
-        this.angleUnit = memory.angleUnit();
-        this.format = memory.format();
-        this.calculation = memory.mode();
-        this.radix = memory.radix();
-        memory.constants().toArray(this.constants);
-        this.answer = memory.answer();
-        this.variables.clear();
-        this.variables.putAll(memory.variables());
-        this.formulas.clear();
-        this.formulas.addAll(memory.formulas());
-    }
-
-    /// Returns the contents of a constant memory.
-    ///
-    /// @param index 0 to 9
-    /// @return the value
-    public BigDecimal constant(final int index) {
-        return this.constants[index];
-    }
-
-    /// Returns the contents of the answer memory.
-    ///
-    /// @return the value
-    public BigDecimal answer() {
-        return this.answer;
-    }
-
-    /// Returns the unit of angular measurement.
-    ///
-    /// @return the unit
-    public AngleUnit angleUnit() {
-        return this.angleUnit;
-    }
-
-    /// Returns the display format.
-    ///
-    /// @return the format
-    public DisplayFormat displayFormat() {
-        return this.format;
+        this.processor.restore(memory);
+        this.memories.restore(memory.formulas());
     }
 
     private static String text(final List<Step> steps, final int count) {
