@@ -151,7 +151,7 @@ final class KeyTokens {
     }
 
     /// Returns the token of a key in the COMP mode, or `null` if the key has no function or is handled
-    /// by the calculator itself.
+    /// by the [Keyboard] itself.
     static Token comp(final Key key, final boolean shifted) {
         return switch (key) {
             case POINT -> shifted ? Token.RANDOM : Token.POINT;
@@ -172,6 +172,29 @@ final class KeyTokens {
             case ROOT -> shifted ? Token.CBRT : Token.ROOT;
             case COLON -> shifted ? Token.DISPLAY : Token.COLON;
             case PROG -> shifted ? Token.CONSTANT_MEMORY : Token.PROG;
+            default -> null;
+        };
+    }
+
+    /// Returns the display format or angle unit a key selects after `MODE`, or `null`.
+    static Token setting(final Key key) {
+        return switch (key) {
+            case DIGIT_4 -> Token.DEG;
+            case DIGIT_5 -> Token.RAD;
+            case DIGIT_6 -> Token.GRA;
+            case DIGIT_7 -> Token.FIX;
+            case DIGIT_8 -> Token.SCI;
+            case DIGIT_9 -> Token.NORM;
+            default -> null;
+        };
+    }
+
+    /// Returns the angle unit a key enters behind a number after `SHIFT MODE`, or `null`.
+    static Token unit(final Key key) {
+        return switch (key) {
+            case DIGIT_4 -> Token.UNIT_DEGREES;
+            case DIGIT_5 -> Token.UNIT_RADIANS;
+            case DIGIT_6 -> Token.UNIT_GRADS;
             default -> null;
         };
     }

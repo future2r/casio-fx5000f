@@ -60,11 +60,13 @@ Features and controls: `README.md`.
   index letters (small capitals, subscript letters, see `engine.Characters`) fall back to a shrunk
   base letter.
 - Programs: the input line, a user formula (`Prog n`) and a built-in formula all run through
-  `Calculator.start/resume`. Built-in parts prompt their listed inputs; other programs prompt every
+  `Worksheet.start/resume`. Built-in parts prompt their listed inputs; other programs prompt every
   variable a statement reads that is not yet known (`:` keeps known values, `◢` and `⌟` clear them).
-  `Calculator` handles keys and displays; `Program` goes through the statements (separators, messages in
-  quotation marks, variables to ask for, at most 16 per section), `Processor` carries them out and holds the
-  settings and memories, `KeyTokens` maps keys to tokens. Recalling a built-in formula clears its inputs.
+  `Calculator` is only the public side: `Keyboard` finds out what a key means (with the `Modifiers` pressed before
+  it), `Worksheet` holds the state and does it, `Display` derives what is shown. `InputLine` is a line with its
+  cursor, `Execution` a running `Program` with the formula shown. `Program` goes through the statements
+  (separators, messages in quotation marks, variables to ask for, at most 16 per section), `Processor` carries
+  them out and holds the settings and memories, `KeyTokens` maps keys to tokens. Recalling a built-in formula clears its inputs.
 - Base-n (`Radix`, `BaseNEvaluator`): whole numbers, 32-bit intermediate results, two's complement
   of 10/30/32 bits for binary/octal/hexadecimal; hexadecimal B and D are shown as `b`/`d`. Variables,
   assignments and the stack limits are the same as in `Evaluator`.
@@ -74,7 +76,7 @@ Features and controls: `README.md`.
 - User formulas P0–PB share 675 steps (one step per key operation); they and the variables are part
   of `engine.Memory` and are stored by `PermanentMemory` with `StepCodec` (token names, `L:<letter>`) after
   the name of the formula's calculation mode (`UserFormula`); a text without a mode is read as a free memory.
-  `Prog` switches to the formula's mode. Errors in them show the memory and the step (`Calculator.Place`).
+  `Prog` switches to the formula's mode. Errors in them show the memory and the step (`Worksheet.Place`).
 - The case, keys and LCD are drawn in JavaFX on one canvas (`ui.CalculatorView`); the photo is only a
   template and must never be shipped. Coordinates are photo pixels of the case (1206 × 2178, `CaseLayout`);
   key labels use the markup described in `KeySpec`. The upper LCD line uses the 5×7 font in `DotFont`.

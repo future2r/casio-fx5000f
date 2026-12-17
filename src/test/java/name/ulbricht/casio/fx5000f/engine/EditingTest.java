@@ -49,6 +49,15 @@ class EditingTest extends CalculatorTestSupport {
         assertFalse(calculator().insertMode());
     }
 
+    /// A free memory gives no result, so the input line stays.
+    @Test
+    void exeEndsTheInsertMode() {
+        press("Prog 0 ◀ SHIFT ▶");
+        assertTrue(calculator().insertMode());
+        input("EXE", "Prog 0");
+        assertFalse(calculator().insertMode());
+    }
+
     @Test
     void inputLineHoldsAtMost79Steps() {
         press("1".repeat(78));
