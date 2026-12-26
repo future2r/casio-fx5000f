@@ -4,10 +4,7 @@ Simulation of the CASIO fx-5000F scientific formula calculator (1987) with Java 
 
 ![Casio fx-5000F: the built-in formula 62, the Doppler effect, with its result f = 528.3658537](docs/screenshot.png)
 
-The fx-5000F is an algebraic scientific calculator with a 10-digit mantissa and a two-digit exponent,
-128 built-in formulas from mathematics, physics, electronics and engineering, 675 steps of user formula
-memory and permanent memory. The simulation reproduces its behaviour as described in the owner's
-manual; it does not emulate the original firmware.
+The simulation reproduces the behaviour described in the owner's manual; it does not emulate the original firmware.
 
 ## Requirements
 
