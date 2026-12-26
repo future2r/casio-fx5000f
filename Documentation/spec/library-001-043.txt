@@ -1,0 +1,186 @@
+# 1 Quadratic Equation Solution
+@ ax²+bx+c=0
+? a b c
+= d=0:x=(-b+√(b²-4ac))/(2a):x=(-b-√(b²-4ac))/(2a)
+
+# 2 Simultaneous Linear Equation with Two Unknowns
+@ a₁x+b₁y=c₁ a₂x+b₂y=c₂
+? a₁ b₁ c₁ a₂ b₂ c₂
+= d=0:x=(c₁b₂-b₁c₂)/(a₁b₂-b₁a₂):y=(a₁c₂-c₁a₂)/(a₁b₂-b₁a₂)
+
+# 3 Simultaneous Linear Equation with Three Unknowns
+@ a₁x+b₁y+c₁z=d₁ a₂x+b₂y+c₂z=d₂ a₃x+b₃y+c₃z=d₃
+? a₁ b₁ c₁ d₁ a₂ b₂ c₂ d₂ a₃ b₃ c₃ d₃
+= d=0:x=(d₁(b₂c₃-b₃c₂)-b₁(d₂c₃-d₃c₂)+c₁(d₂b₃-d₃b₂))/(a₁(b₂c₃-b₃c₂)-b₁(a₂c₃-a₃c₂)+c₁(a₂b₃-a₃b₂)):y=(a₁(d₂c₃-d₃c₂)-d₁(a₂c₃-a₃c₂)+c₁(a₂d₃-a₃d₂))/(a₁(b₂c₃-b₃c₂)-b₁(a₂c₃-a₃c₂)+c₁(a₂b₃-a₃b₂)):z=(a₁(b₂d₃-b₃d₂)-b₁(a₂d₃-a₃d₂)+d₁(a₂b₃-a₃b₂))/(a₁(b₂c₃-b₃c₂)-b₁(a₂c₃-a₃c₂)+c₁(a₂b₃-a₃b₂))
+
+# 4 Cosine Theorem
+@ a=√(b²+c²-2bccos A)
+? b c A
+
+# 5 Heron's Formula
+@ S=√(s(s-a)(s-b)(s-c))
+? a b c
+= s=(a+b+c)/2:S=√(s(s-a)(s-b)(s-c))
+
+# 6 Area of a Triangle
+@ S=bcsin A/2
+? b c A
+
+#* 7 Sine Theorem (1)
+@ a/sin A=2R
+? R A
+= a=2Rsin A
+@ a/sin A=2R
+? a A
+= R=a/(2sin A)
+@ a/sin A=2R
+? a R
+= A=sin⁻¹ (a/(2R))
+
+# 8 Sine Theorem (2)
+@ a/sin A=b/sin B=c/sin C=2R
+? b A B
+= a=bsin A/sin B
+
+# 9 Rectangular→Polar Coordinate Conversion
+@ r=√(x²+y²)
+? x y
+@ θ=tan⁻¹ (y/x)
+
+# 10 Polar→Rectangular Coordinate Conversion
+@ x=rcos θ
+? r θ
+@ y=rsin θ
+
+# 11 Logarithm with Random Base
+@ log yx=log x/log y
+? x y
+= L=log x/log y
+
+# 12 Permutation
+@ P=n!/(n-r)!
+? n r
+
+# 13 Combination
+@ C=n!/(r!×(n-r)!)
+? n r
+
+# 14 Repeated Permutation
+@ Π=n^r
+? n r
+
+# 15 Repeated Combination
+@ H=(n+r-1)!/(r!×(n-1)!)
+? n r
+
+# 16 Sum of Arithmetic Progression
+@ S=n(2a+(n-1)d)/2
+? n a d
+
+# 17 Sum of Geometric Progression
+@ S=a(r^n-1)/(r-1)
+? a r n
+
+# 18 Sum of Squares
+@ S=n(n+1)(2n+1)/6
+? n
+
+# 19 Sum of Cubes
+@ S=(n(n+1)/2)²
+? n
+
+# 20 Inner Product
+@ S=a₁b₁+a₂b₂
+? a₁ b₁ a₂ b₂
+
+# 21 Angle Formed by Vector
+@ θ=cos⁻¹ ((a₁b₁+a₂b₂)/(√(a₁²+a₂²)√(b₁²+b₂²)))
+? a₁ b₁ a₂ b₂
+
+# 22 Distance Between Two Points
+@ ℓ=√((x₂-x₁)²+(y₂-y₁)²)
+? x₂ x₁ y₂ y₁
+
+# 23 Distance Between Point and Straight Line
+@ d=Abs (ax₁+by₁+c)/√(a²+b²)
+? a x₁ b y₁ c
+
+# 24 Angle of Intersect for Two Straight Lines
+@ θ=tan⁻¹ ((m₂-m₁)/(1+m₁m₂))
+? m₂ m₁
+
+# 25 Area of a Triangle
+@ S=ah/2
+? a h
+
+# 26 Area of a Rectangle
+@ S=ab
+? a b
+
+# 27 Area of a Parallelogram (1)
+@ S=ah
+? a h
+
+# 28 Area of a Parallelogram (2)
+@ S=absin α
+? a b α
+
+# 29 Area of a Trapezoid
+@ S=(a+b)h/2
+? a b h
+
+# 30 Area of a Circle
+@ S=πr²
+? r
+
+# 31 Area of a Sector (1)
+@ S=rℓ/2
+? r ℓ
+
+# 32 Area of a Sector (2)
+@ S=πr²θ/360
+? r θ
+
+# 33 Area of an Ellipse
+@ S=πab
+? a b
+
+# 34 Volume of a Sphere
+@ V=4πr³/3
+? r
+
+# 35 Surface Area of a Sphere
+@ S=4πr²
+? r
+
+# 36 Volume of a Circular Cylinder
+@ V=πr²h
+? r h
+
+# 37 Lateral Area of a Circular Cylinder
+@ S₀=2πrh
+? r h
+
+# 38 Volume of a Pyramid
+@ V=Ah/3
+? A h
+
+# 39 Volume of a Circular Cone
+@ V=πr²h/3
+? r h
+
+# 40 Lateral Area of a Circular Cone
+@ S₀=πrℓ
+? r ℓ
+
+# 41 Acceleration
+@ a=(v₂-v₁)/(t₂-t₁)
+? v₂ v₁ t₂ t₁
+
+# 42 Distance of Advance
+@ S=v₀t+at²/2
+? v₀ t a
+
+# 43 Distance of Drop
+@ S=v₀t+{g}t²/2
+? v₀ t

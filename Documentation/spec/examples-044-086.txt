@@ -1,0 +1,239 @@
+# 44
+AC 44 FMLA | F=GMm/r² | M? | 0. |
+12 EXE | F=GMm/r² | m? | 0. |
+8 EXE | F=GMm/r² | r? | 0. |
+6 EXE | F=GMm/r² | F= | 1.7792^-10 |
+
+# 45
+AC 45 FMLA | T=2π/ω | ω? | 0. |
+2 EXE | T=2π/ω | T= | 3.141592654 |
+
+# 46
+AC 46 FMLA | T=2πr/v | r? | 0. |
+12 EXE | T=2πr/v | v? | 0. |
+4 EXE | T=2πr/v | T= | 18.84955592 |
+
+# 47
+AC 47 FMLA | T=1/f | f? | 0. |
+13 EXE | T=1/f | T= | 0.076923076 |
+
+# 48
+MODE 4 EXE | - | - | - | -
+AC 48 FMLA | x=rsin θ | r? | 0. |
+4.2 EXE | x=rsin θ | θ? | 0. |
+30 EXE | x=rsin θ | x= | 2.1 |
+
+# 49
+MODE 5 EXE | - | - | - | -
+AC 49 FMLA | x=rsin ωt | r? | 0. |
+5 EXE | x=rsin ωt | ω? | 0. |
+30 EXE | x=rsin ωt | t? | 0. |
+3 EXE | x=rsin ωt | x= | 4.469983319 |
+
+# 50
+AC 50 FMLA | T=2π√(m/k) | m? | 0. |
+12 EXE | T=2π√(m/k) | k? | 0. |
+3.6 EXE | T=2π√(m/k) | T= | 11.47147442 |
+
+# 51
+MODE 4 EXE | - | - | - | -
+AC 51 FMLA | F=-mgsin θ | m? | 0. |
+34 EXE | F=-mgsin θ | θ? | 0. |
+48 EXE | F=-mgsin θ | F= | -247.7838809 |
+
+# 52
+AC 52 FMLA | F=-mgx/ℓ | m? | 0. |
+28 EXE | F=-mgx/ℓ | x? | 0. |
+1.2 EXE | F=-mgx/ℓ | ℓ? | 0. |
+1.5 EXE | F=-mgx/ℓ | F= | -219.66896 |
+
+# 53
+AC 53 FMLA | T=2π√(ℓ/g) | ℓ? | 0. |
+1.8 EXE | T=2π√(ℓ/g) | T= | 2.691880541 |
+
+# 54
+AC 54 FMLA | F=mrω² | m? | 0. |
+4.2 EXE | F=mrω² | r? | 0. |
+1.6 EXE | F=mrω² | ω? | 0. |
+0.8 EXE | F=mrω² | F= | 4.3008 |
+
+# 55
+AC 55 FMLA | F=mv²/r | m? | 0. |
+60 EXE | F=mv²/r | v? | 0. |
+1.4 EXE | F=mv²/r | r? | 0. |
+3 EXE | F=mv²/r | F= | 39.2 |
+
+# 56
+AC 56 FMLA | Uₚ=mgh | m? | 0. |
+3 EXE | Uₚ=mgh | h? | 0. |
+5 EXE | Uₚ=mgh | Uₚ= | 147.09975 |
+
+# 57
+AC 57 FMLA | Uₖ=mv²/2 | m? | 0. |
+8 EXE | Uₖ=mv²/2 | v? | 0. |
+2 EXE | Uₖ=mv²/2 | Uₖ= | 16. |
+
+# 58
+AC 58 FMLA | Uₚ=kx²/2 | k? | 0. |
+1.8 EXE | Uₚ=kx²/2 | x? | 0. |
+0.4 EXE | Uₚ=kx²/2 | Uₚ= | 0.144 |
+
+# 59
+AC 59 FMLA | E=Iω²/2 | I? | 0. |
+2.2 EXE | E=Iω²/2 | ω? | 0. |
+3.8 EXE | E=Iω²/2 | E= | 15.884 |
+
+# 60
+AC 60 FMLA | I=P/4πr² | P? | 0. |
+2.5 EXP (-) 3 EXE | I=P/4πr² | r? | 0. |
+2 EXE | I=P/4πr² | I= | 4.973591972^-05 |
+
+# 61
+AC 61 FMLA | v=√(T/σ) | T? | 0. |
+2.4 EXE | v=√(T/σ) | σ? | 0. |
+2 EXE | v=√(T/σ) | v= | 1.095445115 |
+
+# 62
+AC 62 FMLA | f=f₀(v-u)/(v-v | f₀? | 0. |
+522 EXE | f=f₀(v-u)/(v-v | v? | 0. |
+340 EXE | f=f₀(v-u)/(v-v | u? | 0. |
+8 EXE | f=f₀(v-u)/(v-v | v₀? | 0. |
+12 EXE | f=f₀(v-u)/(v-v | f= | 528.3658537 |
+
+# 63
+MODE 4 EXE | - | - | - | -
+AC 63 FMLA | n=sin i/sin r | i? | 0. |
+62 EXE | n=sin i/sin r | r? | 0. |
+48 EXE | n=sin i/sin r | n= | 1.188123179 |
+
+# 64
+MODE 4 EXE | - | - | - | -
+AC 64 FMLA | ic=sin⁻¹ (1/n) | n? | 0. |
+1.33 EXE | ic=sin⁻¹ (1/n) | ic= | 48.75346663 |
+
+# 65
+AC 65 FMLA | P=nRT/V | n? | 0. |
+3 EXE | P=nRT/V | T? | 0. |
+280 EXE | P=nRT/V | V? | 0. |
+5 EXE | P=nRT/V | P= | 1396.82088 |
+
+# 66
+AC 66 FMLA | V=nRT/P | n? | 0. |
+2 EXE | V=nRT/P | T? | 0. |
+242 EXE | V=nRT/P | P? | 0. |
+30 EXE | V=nRT/P | V= | 134.139148 |
+
+# 67
+AC 67 FMLA | T=PV/nR | P? | 0. |
+24 EXE | T=PV/nR | V? | 0. |
+8 EXE | T=PV/nR | n? | 0. |
+3 EXE | T=PV/nR | T= | 7.697479436 |
+
+# 68
+AC 68 FMLA | n=PV/RT | P? | 0. |
+32 EXE | n=PV/RT | V? | 0. |
+6 EXE | n=PV/RT | T? | 0. |
+246 EXE | n=PV/RT | n= | 0.0938717 |
+
+# 69
+AC 69 FMLA | Q=mcT | m? | 0. |
+460 EXE | Q=mcT | c? | 0. |
+0.6 EXE | Q=mcT | T? | 0. |
+10 EXE | Q=mcT | Q= | 2760. |
+
+# 70
+AC 70 FMLA | F=(1/4πε₀)×Qq/ | Q? | 0. |
+3 EXP (-) 5 EXE | F=(1/4πε₀)×Qq/ | q? | 0. |
+2 EXP (-) 5 EXE | F=(1/4πε₀)×Qq/ | r? | 0. |
+0.5 EXE | F=(1/4πε₀)×Qq/ | F= | 21.57012429 |
+
+# 71
+MODE 4 EXE | - | - | - | -
+AC 71 FMLA | F=iBℓsin θ | i? | 0. |
+4 EXE | F=iBℓsin θ | B? | 0. |
+0.7 EXE | F=iBℓsin θ | ℓ? | 0. |
+1.2 EXE | F=iBℓsin θ | θ? | 0. |
+30 EXE | F=iBℓsin θ | F= | 1.68 |
+
+# 72
+AC 72 FMLA | R=ρℓ/S | ρ? | 0. |
+1.72 EXP (-) 8 EXE | R=ρℓ/S | ℓ? | 0. |
+20 EXE | R=ρℓ/S | S? | 0. |
+1.6 EXP (-) 6 EXE | R=ρℓ/S | R= | 0.215 |
+
+# 73
+AC 73 FMLA | f=1/2π√(LC) | L? | 0. |
+60 EXP (-) 3 EXE | f=1/2π√(LC) | C? | 0. |
+90 EXP (-) 12 EXE | f=1/2π√(LC) | f= | 68489.38267 |
+ENG | f=1/2π√(LC) | f= | 68.48938267^03 |
+
+# 74
+AC 74 FMLA | v=√(3RT/M) | T? | 0. |
+288.2 EXE | v=√(3RT/M) | M? | 0. |
+32 EXP (-) 3 EXE | v=√(3RT/M) | v= | 473.9672617 |
+
+# 75
+AC 75 FMLA | T=q²B²R²/2m | q? | 0. |
+ALPHA ln 4 EXE | T=q²B²R²/2m | B? | 0. |
+0.8 EXE | T=q²B²R²/2m | R? | 0. |
+1.2 EXP (-) 1 EXE | T=q²B²R²/2m | m? | 0. |
+ALPHA ln 5 EXE | T=q²B²R²/2m | T= | 1.298505846^-10 |
+
+# 76
+AC 76 FMLA | E=Q/4πε₀r² | Q? | 0. |
+3 EXP (-) 7 EXE | E=Q/4πε₀r² | r? | 0. |
+0.2 EXE | E=Q/4πε₀r² | E= | 67406.6384 |
+ENG | E=Q/4πε₀r² | E= | 67.4066384^03 |
+
+# 77
+AC 77 FMLA | W=ED/2 | E? | 0. |
+200 EXE | W=ED/2 | D? | 0. |
+8 EXP (-) 5 EXE | W=ED/2 | W= | 8.^-03 |
+
+# 78
+AC 78 FMLA | W=εE²/2 | ε? | 0. |
+6.2 EXP (-) 11 EXE | W=εE²/2 | E? | 0. |
+200 EXE | W=εE²/2 | W= | 1.24^-06 |
+
+# 79
+AC 79 FMLA | W=CV²/2 | C? | 0. |
+6 EXP (-) 6 EXE | W=CV²/2 | V? | 0. |
+700 EXE | W=CV²/2 | W= | 1.47 |
+
+# 80
+AC 80 FMLA | W=Q²/2C | Q? | 0. |
+4 EXP (-) 7 EXE | W=Q²/2C | C? | 0. |
+1.6 EXP (-) 6 EXE | W=Q²/2C | W= | 5.^-08 |
+
+# 81
+AC 81 FMLA | W=QV/2 | Q? | 0. |
+1.2 EXP (-) 5 EXE | W=QV/2 | V? | 0. |
+70 EXE | W=QV/2 | W= | 4.2^-04 |
+
+# 82
+AC 82 FMLA | F=mH | m? | 0. |
+2 EXE | F=mH | H? | 0. |
+3 EXP (-) 3 EXE | F=mH | F= | 6.^-03 |
+
+# 83
+AC 83 FMLA | W=LI²/2 | L? | 0. |
+0.07 EXE | W=LI²/2 | I? | 0. |
+6 EXE | W=LI²/2 | W= | 1.26 |
+
+# 84
+AC 84 FMLA | C=εS/d | ε? | 0. |
+2 ALPHA ln × EXE | C=εS/d | S? | 0. |
+50 EXP (-) 4 EXE | C=εS/d | d? | 0. |
+2 EXP (-) 2 EXE | C=εS/d | C= | 4.427093909^-12 |
+
+# 85
+AC 85 FMLA | Z=√(R²+(2πfL)² | R? | 0. |
+8 EXE | Z=√(R²+(2πfL)² | f? | 0. |
+50 EXE | Z=√(R²+(2πfL)² | L? | 0. |
+0.05 EXE | Z=√(R²+(2πfL)² | Z= | 17.62782204 |
+
+# 86
+AC 86 FMLA | Z=√(R²+1/(2πfC | R? | 0. |
+12 EXE | Z=√(R²+1/(2πfC | f? | 0. |
+60 EXE | Z=√(R²+1/(2πfC | C? | 0. |
+30 EXP (-) 6 EXE | Z=√(R²+1/(2πfC | Z= | 89.22999812 |

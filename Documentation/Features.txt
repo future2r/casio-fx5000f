@@ -1,0 +1,8 @@
+Type, Precision, Input Mode	Scientific, 10 digits exponent ±99, Algebraic
+Programmable			Yes, 675-step formulas, no branching
+Memory				10 storage registers, 675 formula steps, permanent memory
+Display				Black&white LCD: 15 digits 5x6 pixel in top row for input. 2 digits 5x6 pixel on bottom row left side. 10 digit 7 segment mantissa plus separate sign on bottom. 2 digit 7 segment exponent plus separate sign. Contrast adjustment knob on the right side of the unit.
+Special features		128 pre-programmed formulas
+Original Pricing, production	Unknown, 1987
+Batteries			2x button sized cells CR2032
+Dimensions			Length 13cm, Width 7.1cm, Height 1cm

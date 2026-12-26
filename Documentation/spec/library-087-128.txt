@@ -1,0 +1,186 @@
+# 87 Composite Reactance in LC Series Circuit
+@ X=2πfL-1/2πfC
+? f L C
+
+# 88 Impedance in LRC Series Circuit
+@ Z=√(R²+(2πfL-1/2πfC)²)
+? R f L C
+
+# 89 Impedance in LRC Parallel Circuit
+@ Z=1/√((1/R)²+(2πfC-1/2πfL)²)
+? R f C L
+
+# 90 Series Resonance Circuit
+@ Zʀ=R
+? R
+@ Zₓ=2πfL-1/2πfC
+? f L C
+
+# 91 Parallel Resonance Circuit
+@ Yʀ=1/R
+? R
+@ Yₓ=2πfC-1/2πfL
+? f C L
+
+# 92 Power Factor
+@ φ=cos⁻¹ (R/Z)
+? R Z
+
+# 93 Joule's Law (1)
+@ P=RI²
+? R I
+
+# 94 Joule's Law (2)
+@ P=V²/R
+? V R
+
+# 95 Induced Electromotive Force
+@ Vₑ=vBℓ
+? v B ℓ
+
+# 96 Voltage Gain
+@ Aᵥ=20log (V₂/V₁)
+? V₂ V₁
+
+# 97 Current Gain
+@ Aᵢ=20log (I₂/I₁)
+? I₂ I₁
+
+# 98 Power Gain
+@ Aᴘ=10log (P₂/P₁)
+? P₂ P₁
+
+# 99 Δ → Y conversion
+@ R₄=R₁R₂/(R₁+R₂+R₃)
+? R₁ R₂ R₃
+@ R₅=R₂R₃/(R₁+R₂+R₃)
+@ R₆=R₃R₁/(R₁+R₂+R₃)
+
+# 100 Y → Δ Conversion
+@ R₁=(R₄R₅+R₅R₆+R₆R₄)/R₅
+? R₄ R₅ R₆
+@ R₂=(R₄R₅+R₅R₆+R₆R₄)/R₆
+@ R₃=(R₄R₅+R₅R₆+R₆R₄)/R₄
+
+# 101 Minimum Loss Matching
+@ R₁=Z₀√(1-Z₁/Z₀)
+? Z₀ Z₁
+@ R₂=Z₁/√(1-Z₁/Z₀)
+@ Lₘ=20log (√(Z₀/Z₁)+√(Z₀/Z₁-1))
+
+# 102 Change in Terminal Voltage of R in RC Series Circuit
+@ Vʀ=Ve^(-t/CR)
+? V t C R
+
+# 103 Probability Function of Binomial Distribution
+@ Pₓ=nCx×P^x×(1-P)^(n-x)
+? n x P
+= Pₓ=n!/(x!(n-x)!)×P^x×(1-P)^(n-x)
+
+# 104 Probability Function of Poisson's Distribution
+@ Pₓ=(μ^x×e^-μ)/x!
+? μ x
+
+# 105 Probability Function of Geometric Distribution
+@ Pₓ=(1-P)^x×P
+? P x
+
+# 106 Probability Function of Hypergeometric Distribution
+@ Pₓ=kCx×(N-k)C(n-x)/NCn
+? k x N n
+= Pₓ=k!/(x!(k-x)!)×(N-k)!/((n-x)!(N-k-n+x)!)/(N!/(n!(N-n)!))
+
+# 107 Probability Function of Exponential Distribution
+@ y=λe^(-λx)
+? λ x
+
+# 108 Probability Function of Uniform Distribution
+@ y=1/(b-a)
+? b a
+
+# 109 Normal Distribution (Probability Density Function)
+@ y=(1/(√(2π)×σ))×e^(-(x-μ)²/(2σ²))
+? σ x μ
+
+# 110 Normal Probability Function
+@ P(x)  Q(x)
+? x
+= t=1/(1+0.2316419×Abs x):Pₓ=e^(-x²/2)/√(2π)×t×(0.31938153+t×(-0.356563782+t×(1.78147937+t×(-1.821255978+t×1.330274429)))):Qₓ=0.5-Pₓ
+
+# 111 Deviation
+@ y=(x-xᴀ)×10/σ+50
+? x xᴀ σ
+
+# 112 Tension and Compression
+@ λ=σℓ/E
+? σ ℓ E
+
+# 113 Shearing Stress (1)
+@ τ=P/A
+? P A
+
+# 114 Shearing Stress (2)
+@ τ=Gγ
+? G γ
+
+# 115 Enthalpy
+@ i=u+Pv/J
+? u P v J
+
+# 116 Efficiency of Carnot's Cycle (1)
+@ η=(Q₁-Q₂)/Q₁
+? Q₁ Q₂
+
+# 117 Efficiency of Carnot's Cycle (2)
+@ η=(T₁-T₂)/T₁
+? T₁ T₂
+
+# 118 Bernoulli's Theorem (1)
+@ P/γ+v²/2{g}+Z=Constant
+? P₁ v₁ v₂ γ Z₁ Z₂
+= P₂=P₁+γ((v₁²-v₂²)/(2{g})+Z₁-Z₂)
+
+# 119 Bernoulli's Theorem (2)
+@ P/γ+v²/2{g}+Z=Constant
+? P₁ P₂ γ v₁ Z₁ Z₂
+= v₂=√(2{g}×(P₁-P₂)/γ+v₁²+2{g}×(Z₁-Z₂))
+
+# 120 Bernoulli's Theorem (3)
+@ P/γ+v²/2{g}+Z=Constant
+? P₁ P₂ γ v₁ v₂ Z₁
+= Z₂=(P₁-P₂)/γ+(v₁²-v₂²)/(2{g})+Z₁
+
+# 121 Equation of Continuity (1)
+@ A₁v₁ρ₁=A₂v₂ρ₂=Constant
+? A₁ v₁ ρ₁ A₂ ρ₂
+= v₂=A₁v₁ρ₁/(A₂ρ₂)
+
+# 122 Equation of Continuity (2)
+@ A₁v₁ρ₁=A₂v₂ρ₂=Constant
+? A₁ v₁ ρ₁ v₂ ρ₂
+= A₂=A₁v₁ρ₁/(v₂ρ₂)
+
+# 123 Module (1)
+@ M=D/Z
+? D Z
+
+# 124 Module (2)
+@ M=P/π
+? P
+
+# 125 Module (3)
+@ D₂=D₁Z₂/Z₁
+? D₁ Z₂ Z₁
+
+# 126 Module (4)
+@ D=PZ/π
+? P Z
+
+# 127 Reynold's Number
+@ R=uℓ/ν
+? u ℓ ν
+
+# 128 Calculations Using a Stadia
+@ S=Kℓ(cos α)²+Ccos α
+? K ℓ α C
+@ h=(1/2)Kℓsin 2α+Csin α

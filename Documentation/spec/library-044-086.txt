@@ -1,0 +1,171 @@
+# 44 Law of Universal Gravitation
+@ F={G}Mm/r²
+? M m r
+
+# 45 Cycle of Circular Motion (1)
+@ T=2π/ω
+? ω
+
+# 46 Cycle of Circular Motion (2)
+@ T=2πr/v
+? r v
+
+# 47 Cycle of Circular Motion (3)
+@ T=1/f
+? f
+
+# 48 Simple Harmonic Motion (1)
+@ x=rsin θ
+? r θ
+
+# 49 Simple Harmonic Motion (2)
+@ x=rsin ωt
+? r ω t
+
+# 50 Cycle of Spring Pendulum
+@ T=2π√(m/k)
+? m k
+
+# 51 Simple Pendulum (1)
+@ F=-m{g}sin θ
+? m θ
+
+# 52 Simple Pendulum (2)
+@ F=-m{g}x/ℓ
+? m x ℓ
+
+# 53 Cycle of Simple Pendulum
+@ T=2π√(ℓ/{g})
+? ℓ
+
+# 54 Centrifugal Force (1)
+@ F=mrω²
+? m r ω
+
+# 55 Centrifugal Force (2)
+@ F=mv²/r
+? m v r
+
+# 56 Potential Energy
+@ Uₚ=m{g}h
+? m h
+
+# 57 Kinetic Energy
+@ Uₖ=mv²/2
+? m v
+
+# 58 Elastic Energy
+@ Uₚ=kx²/2
+? k x
+
+# 59 Energy of Rotational Body
+@ E=Iω²/2
+? I ω
+
+# 60 Sound Intensity
+@ I=P/4πr²
+? P r
+
+# 61 Velocity of Wave Transmitted by a Chord
+@ v=√(T/σ)
+? T σ
+
+# 62 Doppler Effect
+@ f=f₀(v-u)/(v-v₀)
+? f₀ v u v₀
+
+# 63 Relative Index of Refraction
+@ n=sin i/sin r
+? i r
+
+# 64 Critical Angle of Incidence
+@ ic=sin⁻¹ (1/n)
+? n
+
+# 65 Equation of State of Ideal Gas (1)
+@ P=n{R}T/V
+? n T V
+
+# 66 Equation of State of Ideal Gas (2)
+@ V=n{R}T/P
+? n T P
+
+# 67 Equation of State of Ideal Gas (3)
+@ T=PV/n{R}
+? P V n
+
+# 68 Equation of State of Ideal Gas (4)
+@ n=PV/{R}T
+? P V T
+
+# 69 Quantity of Heat
+@ Q=mcT
+? m c T
+
+# 70 Coulomb's Law
+@ F=(1/4π{ε0})×Qq/r²
+? Q q r
+
+# 71 Magnetic Force
+@ F=iBℓsin θ
+? i B ℓ θ
+
+# 72 Resistance of a Conductor
+@ R=ρℓ/S
+? ρ ℓ S
+
+# 73 Frequency of Electric Oscillation
+@ f=1/2π√(LC)
+? L C
+
+# 74 Average Gaseous Molecular Speed
+@ v=√(3{R}T/M)
+? T M
+
+# 75 Electronic Kinetic Energy in Magnetic Field
+@ T=q²B²R²/2m
+? q B R m
+
+# 76 Strength of Electric Field
+@ E=Q/4π{ε0}r²
+? Q r
+
+# 77 Energy Density Stored in Electrostatic Field (1)
+@ W=ED/2
+? E D
+
+# 78 Energy Density Stored in Electrostatic Field (2)
+@ W=εE²/2
+? ε E
+
+# 79 Energy Stored in Electrostatic Capacity (1)
+@ W=CV²/2
+? C V
+
+# 80 Energy Stored in Electrostatic Capacity (2)
+@ W=Q²/2C
+? Q C
+
+# 81 Energy Stored in Electrostatic Capacity (3)
+@ W=QV/2
+? Q V
+
+# 82 Force Exerting on Magnetic Pole
+@ F=mH
+? m H
+
+# 83 Magnetic Energy of Inductance
+@ W=LI²/2
+? L I
+
+# 84 Electrostatic Capacity between Parallel Plates
+@ C=εS/d
+? ε S d
+
+# 85 Impedance in LR Series Circuit
+@ Z=√(R²+(2πfL)²)
+? R f L
+
+# 86 Impedance in RC Series Circuit
+@ Z=√(R²+1/(2πfC)²)
+? R f C

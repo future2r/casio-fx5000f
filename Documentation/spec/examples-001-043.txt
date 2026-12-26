@@ -1,0 +1,267 @@
+# 1
+AC 1 FMLA | ax²+bx+c=0 | a? | 0. |
+2 EXE | ax²+bx+c=0 | b? | 0. |
+1 EXE | ax²+bx+c=0 | c? | 0. |
+(-) 10 EXE | ax²+bx+c=0 | d= | 0. | Disp
+EXE | ax²+bx+c=0 | x= | 2. | Disp
+EXE | ax²+bx+c=0 | x= | -2.5 |
+
+# 2
+AC 2 FMLA | a₁x+b₁y=c₁ a₂x | a₁? | 0. |
+3 EXE | a₁x+b₁y=c₁ a₂x | b₁? | 0. |
+2 EXE | a₁x+b₁y=c₁ a₂x | c₁? | 0. |
+17 EXE | a₁x+b₁y=c₁ a₂x | a₂? | 0. |
+5 EXE | a₁x+b₁y=c₁ a₂x | b₂? | 0. |
+4 EXE | a₁x+b₁y=c₁ a₂x | c₂? | 0. |
+26 EXE | a₁x+b₁y=c₁ a₂x | d= | 0. | Disp
+EXE | a₁x+b₁y=c₁ a₂x | x= | 8. | Disp
+EXE | a₁x+b₁y=c₁ a₂x | y= | -3.5 |
+
+# 3
+AC 3 FMLA | a₁x+b₁y+c₁z=d₁ | a₁? | 0. |
+4 EXE | a₁x+b₁y+c₁z=d₁ | b₁? | 0. |
+1 EXE | a₁x+b₁y+c₁z=d₁ | c₁? | 0. |
+(-) 2 EXE | a₁x+b₁y+c₁z=d₁ | d₁? | 0. |
+(-) 1 EXE | a₁x+b₁y+c₁z=d₁ | a₂? | 0. |
+1 EXE | a₁x+b₁y+c₁z=d₁ | b₂? | 0. |
+6 EXE | a₁x+b₁y+c₁z=d₁ | c₂? | 0. |
+3 EXE | a₁x+b₁y+c₁z=d₁ | d₂? | 0. |
+1 EXE | a₁x+b₁y+c₁z=d₁ | a₃? | 0. |
+(-) 5 EXE | a₁x+b₁y+c₁z=d₁ | b₃? | 0. |
+4 EXE | a₁x+b₁y+c₁z=d₁ | c₃? | 0. |
+1 EXE | a₁x+b₁y+c₁z=d₁ | d₃? | 0. |
+(-) 7 EXE | a₁x+b₁y+c₁z=d₁ | d= | 0. | Disp
+EXE | a₁x+b₁y+c₁z=d₁ | x= | 1. | Disp
+EXE | a₁x+b₁y+c₁z=d₁ | y= | -1. | Disp
+EXE | a₁x+b₁y+c₁z=d₁ | z= | 2. |
+
+# 4
+MODE 4 | - | - | - | -
+AC 4 FMLA | a=√(b²+c²-2bcc | b? | 0. |
+15 EXE | a=√(b²+c²-2bcc | c? | 0. |
+9.5 EXE | a=√(b²+c²-2bcc | A? | 0. |
+62.3 EXE | a=√(b²+c²-2bcc | a= | 13.51924617 |
+
+# 5
+AC 5 FMLA | S=√(s(s-a)(s-b | a? | 0. |
+12 EXE | S=√(s(s-a)(s-b | b? | 0. |
+8 EXE | S=√(s(s-a)(s-b | c? | 0. |
+17 EXE | S=√(s(s-a)(s-b | s= | 18.5 | Disp
+EXE | S=√(s(s-a)(s-b | S= | 43.51939223 |
+
+# 6
+MODE 4 EXE | - | - | - | -
+AC 6 FMLA | S=bcsin A/2 | b? | 0. |
+15 EXE | S=bcsin A/2 | c? | 0. |
+9.5 EXE | S=bcsin A/2 | A? | 0. |
+62.3 EXE | S=bcsin A/2 | S= | 63.08429584 |
+
+# 7
+MODE 4 EXE | - | - | - | -
+AC 7 FMLA | a/sin A=2R | R? | 0. |
+4.5 EXE | a/sin A=2R | A? | 0. |
+40 EXE | a/sin A=2R | a= | 5.785088487 | Disp
+EXE | a/sin A=2R | a? | 5.785088487 |
+5 EXE | a/sin A=2R | A? | 40. |
+60 EXE | a/sin A=2R | R= | 2.886751346 | Disp
+
+# 8
+MODE 4 EXE | - | - | - | -
+AC 8 FMLA | a/sin A=b/sin  | b? | 0. |
+7 EXE | a/sin A=b/sin  | A? | 0. |
+40 EXE | a/sin A=b/sin  | B? | 0. |
+60 EXE | a/sin A=b/sin  | a= | 5.195590393 |
+
+# 9
+MODE 4 EXE | - | - | - | -
+AC 9 FMLA | r=√(x²+y²) | x? | 0. |
+6.2 EXE | r=√(x²+y²) | y? | 0. |
+2 EXE | r=√(x²+y²) | r= | 6.51459899 | Disp
+EXE | θ=tan⁻¹ (y/x) | θ= | 17.8786966 |
+
+# 10
+MODE 4 EXE | - | - | - | -
+AC 10 FMLA | x=rcos θ | r? | 0. |
+6.5 EXE | x=rcos θ | θ? | 0. |
+18 EXE | x=rcos θ | x= | 6.181867356 | Disp
+EXE | y=rsin θ | y= | 2.008610463 |
+
+# 11
+AC 11 FMLA | log yx=log x/l | x? | 0. |
+3 EXE | log yx=log x/l | y? | 0. |
+5 EXE | log yx=log x/l | L= | 0.682606194 |
+
+# 12
+AC 12 FMLA | P=n!/(n-r)! | n? | 0. |
+10 EXE | P=n!/(n-r)! | r? | 0. |
+3 EXE | P=n!/(n-r)! | P= | 720. |
+
+# 13
+AC 13 FMLA | C=n!/(r!×(n-r) | n? | 0. |
+10 EXE | C=n!/(r!×(n-r) | r? | 0. |
+3 EXE | C=n!/(r!×(n-r) | C= | 120. |
+
+# 14
+AC 14 FMLA | Π=n^r | n? | 0. |
+10 EXE | Π=n^r | r? | 0. |
+3 EXE | Π=n^r | Π= | 1000. |
+
+# 15
+AC 15 FMLA | H=(n+r-1)!/(r! | n? | 0. |
+10 EXE | H=(n+r-1)!/(r! | r? | 0. |
+3 EXE | H=(n+r-1)!/(r! | H= | 220. |
+
+# 16
+AC 16 FMLA | S=n(2a+(n-1)d) | n? | 0. |
+10 EXE | S=n(2a+(n-1)d) | a? | 0. |
+1 EXE | S=n(2a+(n-1)d) | d? | 0. |
+2 EXE | S=n(2a+(n-1)d) | S= | 100. |
+
+# 17
+AC 17 FMLA | S=a(r^n-1)/(r | a? | 0. |
+1 EXE | S=a(r^n-1)/(r | r? | 0. |
+2 EXE | S=a(r^n-1)/(r | n? | 0. |
+10 EXE | S=a(r^n-1)/(r | S= | 1023. |
+
+# 18
+AC 18 FMLA | S=n(n+1)(2n+1) | n? | 0. |
+10 EXE | S=n(n+1)(2n+1) | S= | 385. |
+
+# 19
+AC 19 FMLA | S=(n(n+1)/2)² | n? | 0. |
+10 EXE | S=(n(n+1)/2)² | S= | 3025. |
+
+# 20
+AC 20 FMLA | S=a₁b₁+a₂b₂ | a₁? | 0. |
+3 EXE | S=a₁b₁+a₂b₂ | b₁? | 0. |
+(-) 7 EXE | S=a₁b₁+a₂b₂ | a₂? | 0. |
+14 EXE | S=a₁b₁+a₂b₂ | b₂? | 0. |
+1 EXE | S=a₁b₁+a₂b₂ | S= | -7. |
+
+# 21
+MODE 4 EXE | - | - | - | -
+AC 21 FMLA | θ=cos⁻¹ ((a₁b₁+ | a₁? | 0. |
+(-) 2 EXE | θ=cos⁻¹ ((a₁b₁+ | b₁? | 0. |
+(-) 3 EXE | θ=cos⁻¹ ((a₁b₁+ | a₂? | 0. |
+5 EXE | θ=cos⁻¹ ((a₁b₁+ | b₂? | 0. |
+2 EXE | θ=cos⁻¹ ((a₁b₁+ | θ= | 34.50852299 |
+
+# 22
+AC 22 FMLA | ℓ=√((x₂-x₁)²+( | x₂? | 0. |
+7 EXE | ℓ=√((x₂-x₁)²+( | x₁? | 0. |
+3 EXE | ℓ=√((x₂-x₁)²+( | y₂? | 0. |
+12 EXE | ℓ=√((x₂-x₁)²+( | y₁? | 0. |
+6 EXE | ℓ=√((x₂-x₁)²+( | ℓ= | 7.211102551 |
+
+# 23
+AC 23 FMLA | d=Abs (ax₁+by₁ | a? | 0. |
+2 EXE | d=Abs (ax₁+by₁ | x₁? | 0. |
+3 EXE | d=Abs (ax₁+by₁ | b? | 0. |
+5 EXE | d=Abs (ax₁+by₁ | y₁? | 0. |
+5 EXE | d=Abs (ax₁+by₁ | c? | 0. |
+1 EXE | d=Abs (ax₁+by₁ | d= | 5.942250822 |
+
+# 24
+MODE 4 EXE | - | - | - | -
+AC 24 FMLA | θ=tan⁻¹ ((m₂-m₁ | m₂? | 0. |
+2 EXE | θ=tan⁻¹ ((m₂-m₁ | m₁? | 0. |
+0.5 EXE | θ=tan⁻¹ ((m₂-m₁ | θ= | 36.86989765 |
+
+# 25
+AC 25 FMLA | S=ah/2 | a? | 0. |
+9 EXE | S=ah/2 | h? | 0. |
+6.5 EXE | S=ah/2 | S= | 29.25 |
+
+# 26
+AC 26 FMLA | S=ab | a? | 0. |
+8 EXE | S=ab | b? | 0. |
+17 EXE | S=ab | S= | 136. |
+
+# 27
+AC 27 FMLA | S=ah | a? | 0. |
+9.2 EXE | S=ah | h? | 0. |
+4.5 EXE | S=ah | S= | 41.4 |
+
+# 28
+MODE 4 EXE | - | - | - | -
+AC 28 FMLA | S=absin α | a? | 0. |
+7 EXE | S=absin α | b? | 0. |
+12 EXE | S=absin α | α? | 0. |
+36 EXE | S=absin α | S= | 49.37396119 |
+
+# 29
+AC 29 FMLA | S=(a+b)h/2 | a? | 0. |
+7 EXE | S=(a+b)h/2 | b? | 0. |
+13 EXE | S=(a+b)h/2 | h? | 0. |
+3.6 EXE | S=(a+b)h/2 | S= | 36. |
+
+# 30
+AC 30 FMLA | S=πr² | r? | 0. |
+11.5 EXE | S=πr² | S= | 415.4756284 |
+
+# 31
+AC 31 FMLA | S=rℓ/2 | r? | 0. |
+5 EXE | S=rℓ/2 | ℓ? | 0. |
+7 EXE | S=rℓ/2 | S= | 17.5 |
+
+# 32
+MODE 4 EXE | - | - | - | -
+AC 32 FMLA | S=πr²θ/360 | r? | 0. |
+6 EXE | S=πr²θ/360 | θ? | 0. |
+42 EXE | S=πr²θ/360 | S= | 13.19468915 |
+
+# 33
+AC 33 FMLA | S=πab | a? | 0. |
+24 EXE | S=πab | b? | 0. |
+17 EXE | S=πab | S= | 1281.769803 |
+
+# 34
+AC 34 FMLA | V=4πr³/3 | r? | 0. |
+8 EXE | V=4πr³/3 | V= | 2144.660585 |
+
+# 35
+AC 35 FMLA | S=4πr² | r? | 0. |
+5 EXE | S=4πr² | S= | 314.1592654 |
+
+# 36
+AC 36 FMLA | V=πr²h | r? | 0. |
+6 EXE | V=πr²h | h? | 0. |
+14 EXE | V=πr²h | V= | 1583.362697 |
+
+# 37
+AC 37 FMLA | S₀=2πrh | r? | 0. |
+6 EXE | S₀=2πrh | h? | 0. |
+14 EXE | S₀=2πrh | S₀= | 527.7875658 |
+
+# 38
+AC 38 FMLA | V=Ah/3 | A? | 0. |
+56 EXE | V=Ah/3 | h? | 0. |
+7 EXE | V=Ah/3 | V= | 130.6666667 |
+
+# 39
+AC 39 FMLA | V=πr²h/3 | r? | 0. |
+2 EXE | V=πr²h/3 | h? | 0. |
+9 EXE | V=πr²h/3 | V= | 37.69911184 |
+
+# 40
+AC 40 FMLA | S₀=πrℓ | r? | 0. |
+3 EXE | S₀=πrℓ | ℓ? | 0. |
+6 EXE | S₀=πrℓ | S₀= | 56.54866776 |
+
+# 41
+AC 41 FMLA | a=(v₂-v₁)/(t₂- | v₂? | 0. |
+72 EXE | a=(v₂-v₁)/(t₂- | v₁? | 0. |
+64 EXE | a=(v₂-v₁)/(t₂- | t₂? | 0. |
+2.25 EXE | a=(v₂-v₁)/(t₂- | t₁? | 0. |
+2 EXE | a=(v₂-v₁)/(t₂- | a= | 32. |
+
+# 42
+AC 42 FMLA | S=v₀t+at²/2 | v₀? | 0. |
+12 EXE | S=v₀t+at²/2 | t? | 0. |
+5 EXE | S=v₀t+at²/2 | a? | 0. |
+3 EXE | S=v₀t+at²/2 | S= | 97.5 |
+
+# 43
+AC 43 FMLA | S=v₀t+gt²/2 | v₀? | 0. |
+26 EXE | S=v₀t+gt²/2 | t? | 0. |
+4 EXE | S=v₀t+gt²/2 | S= | 182.4532 |
