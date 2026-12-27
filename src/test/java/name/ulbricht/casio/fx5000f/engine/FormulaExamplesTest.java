@@ -23,33 +23,40 @@ import org.junit.jupiter.api.TestFactory;
 /// shows no display for this step.
 class FormulaExamplesTest {
 
+    /// The example of a formula.
+    private record Example(String number, List<Line> lines) {
+    }
+
     /// One step of an example.
     private record Line(String keys, String upper, String label, String lower, boolean disp) {
+
+        static Line parse(final String text) {
+            final var columns = (text + " ").split("\\|", -1);
+            return new Line(columns[0].strip(), columns[1].strip(), columns[2].strip(), columns[3].strip(),
+                    columns.length > 4 && columns[4].strip().equals("Disp"));
+        }
     }
 
     @TestFactory
     Stream<DynamicTest> manualExamples() throws IOException {
-        final var examples = new ArrayList<List<Line>>();
-        final var numbers = new ArrayList<String>();
+        return readExamples().stream()
+                .map(example -> DynamicTest.dynamicTest("Formula " + example.number(), () -> run(example.lines())));
+    }
+
+    private static List<Example> readExamples() throws IOException {
+        final var examples = new ArrayList<Example>();
         try (var in = FormulaExamplesTest.class.getResourceAsStream("formula-examples.txt")) {
             assertNotNull(in, "formula-examples.txt");
             final var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (final var text : reader.lines().toList()) {
-                if (text.isBlank()) {
-                    continue;
-                }
                 if (text.startsWith("#")) {
-                    numbers.add(text.substring(1).strip());
-                    examples.add(new ArrayList<>());
-                } else {
-                    final var columns = (text + " ").split("\\|", -1);
-                    examples.getLast().add(new Line(columns[0].strip(), columns[1].strip(), columns[2].strip(),
-                            columns[3].strip(), columns.length > 4 && columns[4].strip().equals("Disp")));
+                    examples.add(new Example(text.substring(1).strip(), new ArrayList<>()));
+                } else if (!text.isBlank()) {
+                    examples.getLast().lines().add(Line.parse(text));
                 }
             }
         }
-        return Stream.iterate(0, i -> i < examples.size(), i -> i + 1)
-                .map(i -> DynamicTest.dynamicTest("Formula " + numbers.get(i), () -> run(examples.get(i))));
+        return examples;
     }
 
     private static void run(final List<Line> lines) {
@@ -59,15 +66,11 @@ class FormulaExamplesTest {
             if (line.upper().equals("-")) {
                 continue;
             }
-            final var upper = calculator.upper();
-            final var start = calculator.cursor() < 0 ? calculator.upperOffset()
-                    : Math.max(0, calculator.cursor() - 13);
-            final var visible = upper.substring(Math.min(start, upper.length()), Math.min(upper.length(), start + 14));
             final var printed = ProgramParser.normalize(line.upper());
             final var expectedUpper = printed.endsWith("_") ? printed.substring(0, printed.length() - 1) : printed;
             final var lower = String.valueOf(calculator.lower());
             assertAll(line.keys(),
-                () -> assertEquals(expectedUpper, visible.stripTrailing(), "upper"),
+                () -> assertEquals(expectedUpper, CalculatorTestSupport.visibleUpper(calculator), "upper"),
                 () -> assertEquals(line.label(), calculator.label().strip(), "label"),
                 () -> assertEquals(nearly(line.lower(), lower) ? lower : line.lower(), lower, "lower"),
                 () -> assertEquals(line.disp(), calculator.indicators().contains(Indicator.DISP), "Disp"));

@@ -3,7 +3,9 @@ package name.ulbricht.casio.fx5000f;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
@@ -48,20 +50,33 @@ final class PermanentMemory {
         final var cleared = Memory.CLEARED;
         final var angleUnit = parse(() -> AngleUnit.valueOf(this.preferences.get(ANGLE_UNIT, "")),
                 cleared.angleUnit());
-        final var format = parse(() -> {
-            final var mode = DisplayFormat.Mode.valueOf(this.preferences.get(FORMAT, ""));
-            final var digits = this.preferences.getInt(DIGITS, 0);
-            final var valid = switch (mode) {
-                case NORM -> true;
-                case FIX -> digits >= 0 && digits <= 9;
-                case SCI -> digits >= 1 && digits <= 10;
-            };
-            return valid ? new DisplayFormat(mode, mode == DisplayFormat.Mode.NORM ? 0 : digits) : cleared.format();
-        }, cleared.format());
+        final var format = parse(this::loadFormat, cleared.format());
+        final var mode = parse(() -> CalculationMode.valueOf(this.preferences.get(MODE, "")), cleared.mode());
+        final var radix = parse(() -> Radix.valueOf(this.preferences.get(RADIX, "")), cleared.radix());
+        return new Memory(angleUnit, format, mode, radix, loadConstants(), number(ANSWER, cleared.answer()),
+                loadVariables(), loadFormulas());
+    }
+
+    private DisplayFormat loadFormat() {
+        final var mode = DisplayFormat.Mode.valueOf(this.preferences.get(FORMAT, ""));
+        final var digits = this.preferences.getInt(DIGITS, 0);
+        final var validDigits = switch (mode) {
+            case NORM -> digits == 0;
+            case FIX -> digits >= 0 && digits <= 9;
+            case SCI -> digits >= 1 && digits <= 10;
+        };
+        return validDigits ? new DisplayFormat(mode, digits) : DisplayFormat.NORM;
+    }
+
+    private List<BigDecimal> loadConstants() {
         final var constants = new ArrayList<BigDecimal>();
         for (var i = 0; i < Memory.CONSTANTS; i++) {
-            constants.add(number(CONSTANT + i, cleared.constants().get(i)));
+            constants.add(number(CONSTANT + i, Memory.CLEARED.constants().get(i)));
         }
+        return constants;
+    }
+
+    private Map<String, BigDecimal> loadVariables() {
         final var variables = new HashMap<String, BigDecimal>();
         for (final var entry : text(VARIABLES).split(";")) {
             final var separator = entry.indexOf('=');
@@ -72,18 +87,18 @@ final class PermanentMemory {
                 }
             }
         }
+        return variables;
+    }
+
+    /// Reads the user formulas; if they do not fit into the memory together, all are dropped.
+    private List<UserFormula> loadFormulas() {
         final var formulas = new ArrayList<UserFormula>();
         for (var i = 0; i < Memory.FORMULAS; i++) {
             final var key = FORMULA + i;
             formulas.add(parse(() -> formula(text(key)), UserFormula.FREE));
         }
-        if (formulas.stream().mapToInt(UserFormula::size).sum() > Memory.FORMULA_STEPS) {
-            formulas.replaceAll(_ -> UserFormula.FREE);
-        }
-        final var mode = parse(() -> CalculationMode.valueOf(this.preferences.get(MODE, "")), cleared.mode());
-        final var radix = parse(() -> Radix.valueOf(this.preferences.get(RADIX, "")), cleared.radix());
-        return new Memory(angleUnit, format, mode, radix, constants, number(ANSWER, cleared.answer()), variables,
-                formulas);
+        final var steps = formulas.stream().mapToInt(UserFormula::size).sum();
+        return steps > Memory.FORMULA_STEPS ? Memory.CLEARED.formulas() : formulas;
     }
 
     /// Writes the memory.
@@ -150,15 +165,10 @@ final class PermanentMemory {
         return parse(() -> new BigDecimal(this.preferences.get(key, "")), fallback);
     }
 
-    /// Reads a value that may fail to parse.
-    @FunctionalInterface
-    private interface Parser<T> {
-        T parse();
-    }
-
-    private static <T> T parse(final Parser<T> parser, final T fallback) {
+    /// Returns a parsed value, or the fallback if it cannot be parsed.
+    private static <T> T parse(final Supplier<T> parser, final T fallback) {
         try {
-            return parser.parse();
+            return parser.get();
         } catch (IllegalArgumentException _) {
             // NumberFormatException included
             return fallback;

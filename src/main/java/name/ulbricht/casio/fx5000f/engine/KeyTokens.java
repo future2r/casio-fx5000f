@@ -40,25 +40,24 @@ final class KeyTokens {
 
     /// Returns the step a key enters after `ALPHA` in a mode, or `null` if it enters none.
     static Step alpha(final Key key, final AlphaMode mode) {
+        final var letter = Characters.letter(key);
         return switch (mode) {
-            case CONSTANT -> constant(key);
-            case DIGIT_INDEX -> key.digit() >= 0 ? Token.index(key.digit()) : null;
-            case GREEK -> Characters.greek(key) == 0 ? null : new Letter(String.valueOf(Characters.greek(key)));
-            default -> {
-                final var symbol = mode == AlphaMode.CAPITAL ? symbol(key) : null;
-                if (symbol != null) {
-                    yield symbol;
-                }
-                final var letter = Characters.letter(key);
-                final var c = switch (mode) {
-                    case SMALL -> Character.toLowerCase(letter);
-                    case CAPITAL_INDEX -> letter == 0 ? '\0' : Characters.index(letter);
-                    case SMALL_INDEX -> letter == 0 ? '\0' : Characters.index(Character.toLowerCase(letter));
-                    default -> letter;
-                };
-                yield c == 0 ? null : new Letter(String.valueOf(c));
+            case CAPITAL -> {
+                final var symbol = symbol(key);
+                yield symbol != null ? symbol : step(letter);
             }
+            case SMALL -> step(Character.toLowerCase(letter));
+            case GREEK -> step(Characters.greek(key));
+            case CAPITAL_INDEX -> step(Characters.index(letter));
+            case SMALL_INDEX -> step(Characters.index(Character.toLowerCase(letter)));
+            case DIGIT_INDEX -> key.digit() >= 0 ? Token.index(key.digit()) : null;
+            case CONSTANT -> constant(key);
         };
+    }
+
+    /// Returns the step of a letter, or `null` for the character 0, which stands for no letter.
+    private static Letter step(final char letter) {
+        return letter == '\0' ? null : new Letter(String.valueOf(letter));
     }
 
     /// Returns the character other than a letter that a key enters after `ALPHA`, or `null`.

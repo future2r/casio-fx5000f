@@ -8,6 +8,9 @@ import java.util.Random;
 /// Base of the tests that drive a calculator with key sequences, starting in degrees.
 abstract class CalculatorTestSupport {
 
+    /// Characters of the upper display.
+    private static final int CHARACTERS = 14;
+
     /// The calculator under test, with a fixed random seed.
     private final Calculator calculator = new Calculator(new Random(1));
 
@@ -38,13 +41,19 @@ abstract class CalculatorTestSupport {
         assertEquals(expected, this.calculator.upper(), keys);
     }
 
+    /// Returns the part of the upper display that is visible, without trailing blanks.
+    static String visibleUpper(final Calculator calculator) {
+        final var text = calculator.upper();
+        final var cursor = calculator.cursor();
+        final var offset = cursor < 0 ? calculator.upperOffset() : Math.max(0, cursor - (CHARACTERS - 1));
+        final var start = Math.min(offset, text.length());
+        return text.substring(start, Math.min(text.length(), start + CHARACTERS)).stripTrailing();
+    }
+
     /// Presses keys and checks the visible part of the upper display, the variable field and the number.
     protected void displays(final String keys, final String upper, final String label, final String lower) {
         press(keys);
-        final var text = this.calculator.upper();
-        final var start = this.calculator.cursor() < 0 ? this.calculator.upperOffset()
-                : Math.max(0, this.calculator.cursor() - 13);
-        assertEquals(upper, text.substring(start, Math.min(text.length(), start + 14)).stripTrailing(), keys);
+        assertEquals(upper, visibleUpper(this.calculator), keys);
         assertEquals(label, this.calculator.label().strip(), keys);
         assertEquals(lower, String.valueOf(this.calculator.lower()), keys);
     }

@@ -1,6 +1,7 @@
 package name.ulbricht.casio.fx5000f.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -192,7 +193,11 @@ class BaseNTest extends CalculatorTestSupport {
         assertEquals(ErrorType.MATH, calculator().error());
         press("AC 3000000000 EXE");
         assertEquals(ErrorType.MATH, calculator().error());
-        press("AC Bin EXE 102 EXE");
+    }
+
+    @Test
+    void digitsOfTheNumberSystem() {
+        press("Bin EXE 102 EXE");
         assertEquals(ErrorType.SYNTAX, calculator().error());
         // the decimal point is ignored; the function keys enter hexadecimal digits
         shows("AC Dec EXE 7 . 5 EXE", "75.");
@@ -215,7 +220,7 @@ class BaseNTest extends CalculatorTestSupport {
     void intermediateResultsFit32Bits() {
         press("Hex EXE Neg 80000000 - 1 EXE");
         assertEquals(ErrorType.MATH, calculator().error());
-        press("AC 80000000 ÷ FFFFFFFF - 1 EXE".replace("FFFFFFFF", "F F F F F F F F"));
+        press("AC 80000000 ÷ F F F F F F F F - 1 EXE");
         assertEquals(ErrorType.MATH, calculator().error());
         shows("AC Neg 7 F F F F F F F EXE", "80000001.");
     }
@@ -235,6 +240,6 @@ class BaseNTest extends CalculatorTestSupport {
         press("Hex EXE MODE + MODE -");
         assertEquals(Radix.HEXADECIMAL, calculator().memory().radix());
         assertEquals(CalculationMode.BASE_N, calculator().memory().mode());
-        assertTrue(!calculator().indicators().contains(Indicator.DEGREES));
+        assertFalse(calculator().indicators().contains(Indicator.DEGREES));
     }
 }

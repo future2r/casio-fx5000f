@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Random;
+
 import org.junit.jupiter.api.Test;
 
 /// The examples of section 2-2 of the owner's manual, correcting entries (printed pages 18 to 20),
@@ -74,7 +76,7 @@ class EditingTest extends CalculatorTestSupport {
         assertEquals(new DisplayFormat(DisplayFormat.Mode.SCI, 3), memory.format());
         assertEquals(2, memory.constants().get(4).intValue());
         assertEquals(7, memory.answer().intValue());
-        final var other = new Calculator(new java.util.Random(2));
+        final var other = new Calculator(new Random(2));
         other.restore(memory);
         assertEquals(memory, other.memory());
         Keys.press(other, "SHIFT Prog 4 + SHIFT EXE EXE");

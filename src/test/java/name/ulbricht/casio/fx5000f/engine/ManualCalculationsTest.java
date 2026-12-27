@@ -1,6 +1,7 @@
 package name.ulbricht.casio.fx5000f.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -187,7 +188,7 @@ class ManualCalculationsTest extends CalculatorTestSupport {
         shows("EXE", "848.7");
         assertTrue(calculator().indicators().contains(Indicator.DISP));
         shows("EXE", "38.4375");
-        assertTrue(!calculator().indicators().contains(Indicator.DISP));
+        assertFalse(calculator().indicators().contains(Indicator.DISP));
         // ⌟ does not stop
         calculates("2 → SHIFT Prog 1 SHIFT → SHIFT Prog 1 × 3 EXE", "6.");
     }

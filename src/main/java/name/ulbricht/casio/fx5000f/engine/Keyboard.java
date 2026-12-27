@@ -72,11 +72,8 @@ final class Keyboard {
         if (step == null) {
             return false;
         }
-        switch (this.worksheet.state()) {
-            case INPUT, PROMPT, RESULT -> this.worksheet.enter(step);
-            default -> {
-                // no input
-            }
+        if (acceptsSteps()) {
+            this.worksheet.enter(step);
         }
         return true;
     }
@@ -84,40 +81,40 @@ final class Keyboard {
     /// Handles the key after `MODE` or `SHIFT MODE`.
     private void modeKey(final Key key) {
         final var angles = this.modifiers.takeUnit();
-        if (!angles) {
-            final var operation = switch (key) {
-                case DIGIT_1 -> Worksheet.Operation.RUN;
-                case DIGIT_2 -> Worksheet.Operation.WRT;
-                case DIGIT_3 -> Worksheet.Operation.PCL;
-                default -> null;
-            };
-            if (operation != null) {
-                this.worksheet.operation(operation);
-                return;
-            }
-            final var calculation = switch (key) {
-                case PLUS -> CalculationMode.COMP;
-                case MINUS -> CalculationMode.BASE_N;
-                case TIMES -> CalculationMode.SD;
-                case DIVIDE -> CalculationMode.LR;
-                default -> null;
-            };
-            if (calculation != null) {
-                this.worksheet.calculation(calculation);
-                return;
-            }
+        if (!angles && selectMode(key)) {
+            return;
         }
-        switch (this.worksheet.state()) {
-            case INPUT, PROMPT, RESULT -> {
-                // angle units and display formats cannot be specified in the Base-n mode
-                if (this.worksheet.calculation() != CalculationMode.BASE_N) {
-                    enter(angles ? KeyTokens.unit(key) : KeyTokens.setting(key));
-                }
-            }
+        // angle units and display formats cannot be specified in the Base-n mode
+        if (acceptsSteps() && this.worksheet.calculation() != CalculationMode.BASE_N) {
+            enter(angles ? KeyTokens.unit(key) : KeyTokens.setting(key));
+        }
+    }
+
+    /// Selects the operation or calculation mode of a key after `MODE`.
+    ///
+    /// @return `false` if the key selects none
+    private boolean selectMode(final Key key) {
+        switch (key) {
+            case DIGIT_1 -> this.worksheet.operation(Worksheet.Operation.RUN);
+            case DIGIT_2 -> this.worksheet.operation(Worksheet.Operation.WRT);
+            case DIGIT_3 -> this.worksheet.operation(Worksheet.Operation.PCL);
+            case PLUS -> this.worksheet.calculation(CalculationMode.COMP);
+            case MINUS -> this.worksheet.calculation(CalculationMode.BASE_N);
+            case TIMES -> this.worksheet.calculation(CalculationMode.SD);
+            case DIVIDE -> this.worksheet.calculation(CalculationMode.LR);
             default -> {
-                // no input
+                return false;
             }
         }
+        return true;
+    }
+
+    /// Tells whether steps can be entered.
+    private boolean acceptsSteps() {
+        return switch (this.worksheet.state()) {
+            case INPUT, PROMPT, RESULT -> true;
+            default -> false;
+        };
     }
 
     /// Handles a key while a user formula memory is selected in the WRT or PCL mode.
@@ -185,7 +182,22 @@ final class Keyboard {
             digitKey(key.digit(), shifted, before);
             return;
         }
-        final var hyperbolic = before == Prefix.HYPERBOLIC || before == Prefix.INVERSE_HYPERBOLIC;
+        switch (key) {
+            case MODE, HYP, POWER -> prefixKey(key, shifted, before);
+            case SIN, COS, TAN -> trigonometricKey(key, shifted, before);
+            case LEFT, RIGHT, DEL, EXE, ENG, DMS -> {
+                if (shifted) {
+                    shiftedControlKey(key);
+                } else {
+                    controlKey(key);
+                }
+            }
+            default -> enter(KeyTokens.comp(key, shifted));
+        }
+    }
+
+    /// Handles the keys that change the meaning of the next key.
+    private void prefixKey(final Key key, final boolean shifted, final Prefix before) {
         switch (key) {
             case MODE -> {
                 if (shifted) {
@@ -195,7 +207,7 @@ final class Keyboard {
                 }
             }
             case HYP -> {
-                if (!hyperbolic) {
+                if (!isHyperbolic(before)) {
                     this.modifiers.prefix(shifted ? Prefix.INVERSE_HYPERBOLIC : Prefix.HYPERBOLIC);
                 }
             }
@@ -206,45 +218,42 @@ final class Keyboard {
                     this.modifiers.prefix(Prefix.SUPERSCRIPT);
                 }
             }
-            case LEFT -> {
-                if (shifted) {
-                    this.worksheet.toggleLook();
-                } else {
-                    this.worksheet.cursorLeft();
-                }
-            }
-            case RIGHT -> {
-                if (shifted) {
-                    this.worksheet.toggleInsert();
-                } else {
-                    this.worksheet.cursorRight();
-                }
-            }
-            case DEL -> {
-                if (shifted) {
-                    enter(Token.MCL);
-                } else {
-                    this.worksheet.delete();
-                }
-            }
-            case EXE -> {
-                if (shifted) {
-                    enter(Token.ANS);
-                } else {
-                    this.worksheet.execute();
-                }
-            }
-            case ENG -> this.worksheet.engineering(shifted);
-            case DMS -> {
-                if (shifted) {
-                    this.worksheet.sexagesimal();
-                } else {
-                    enter(Token.DMS);
-                }
-            }
-            case SIN, COS, TAN ->
-                enter(KeyTokens.trigonometric(key, shifted || before == Prefix.INVERSE_HYPERBOLIC, hyperbolic));
-            default -> enter(KeyTokens.comp(key, shifted));
+            default -> throw new IllegalArgumentException(key.name());
+        }
+    }
+
+    private void trigonometricKey(final Key key, final boolean shifted, final Prefix before) {
+        final var inverse = shifted || before == Prefix.INVERSE_HYPERBOLIC;
+        enter(KeyTokens.trigonometric(key, inverse, isHyperbolic(before)));
+    }
+
+    private static boolean isHyperbolic(final Prefix prefix) {
+        return prefix == Prefix.HYPERBOLIC || prefix == Prefix.INVERSE_HYPERBOLIC;
+    }
+
+    /// Handles the keys for editing, executing and changing the display.
+    private void controlKey(final Key key) {
+        switch (key) {
+            case LEFT -> this.worksheet.cursorLeft();
+            case RIGHT -> this.worksheet.cursorRight();
+            case DEL -> this.worksheet.delete();
+            case EXE -> this.worksheet.execute();
+            case ENG -> this.worksheet.engineering();
+            case DMS -> enter(Token.DMS);
+            default -> throw new IllegalArgumentException(key.name());
+        }
+    }
+
+    /// Handles the keys of [#controlKey(Key)] after `SHIFT`.
+    private void shiftedControlKey(final Key key) {
+        switch (key) {
+            case LEFT -> this.worksheet.toggleLook();
+            case RIGHT -> this.worksheet.toggleInsert();
+            case DEL -> enter(Token.MCL);
+            case EXE -> enter(Token.ANS);
+            case ENG -> this.worksheet.engineeringLeft();
+            case DMS -> this.worksheet.sexagesimal();
+            default -> throw new IllegalArgumentException(key.name());
         }
     }
 

@@ -6,7 +6,6 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /// The 128 built-in formulas, read from the resource `formulas.txt`.
@@ -48,66 +47,87 @@ public final class FormulaLibrary {
                 throw new IllegalStateException("Missing resource formulas.txt");
             }
             final var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-            return parse(reader.lines().toList());
+            return read(reader.lines().toList());
         } catch (final IOException e) {
             throw new UncheckedIOException("Cannot read formulas.txt", e);
         }
     }
 
-    /// Parses the lines of the formula resource.
-    static List<BuiltInFormula> parse(final List<String> lines) {
-        final var formulas = new ArrayList<BuiltInFormula>();
-        var number = 0;
-        var cyclic = false;
-        List<BuiltInFormula.Part> parts = null;
-        String display = null;
-        var inputs = "";
-        String program = null;
-        for (final var line : lines) {
-            if (line.isBlank()) {
-                continue;
-            }
-            final var content = line.substring(Math.min(2, line.length())).strip();
-            switch (line.charAt(0)) {
-                case '#' -> {
-                    if (parts != null) {
-                        parts.add(part(display, inputs, program));
-                        formulas.add(new BuiltInFormula(number, parts, cyclic));
-                    }
-                    cyclic = line.startsWith("#*");
-                    final var header = line.substring(cyclic ? 2 : 1).strip();
-                    number = Integer.parseInt(header.substring(0, header.indexOf(' ')));
-                    parts = new ArrayList<>();
-                    display = null;
-                }
-                case '@' -> {
-                    if (display != null) {
-                        parts.add(part(display, inputs, program));
-                    }
-                    display = content;
-                    inputs = "";
-                    program = null;
-                }
-                case '?' -> inputs = content;
-                case '=' -> program = content;
-                default -> throw new IllegalArgumentException("Unexpected line in formulas.txt: " + line);
-            }
-        }
-        if (parts != null) {
-            parts.add(part(display, inputs, program));
-            formulas.add(new BuiltInFormula(number, parts, cyclic));
-        }
+    /// Reads the formulas from the lines of the resource.
+    private static List<BuiltInFormula> read(final List<String> lines) {
+        final var reader = new ResourceReader();
+        lines.stream().filter(line -> !line.isBlank()).forEach(reader::line);
+        reader.endFormula();
+        final var formulas = List.copyOf(reader.formulas);
         for (var i = 0; i < formulas.size(); i++) {
             if (formulas.get(i).number() != i + 1) {
                 throw new IllegalStateException("Formula " + (i + 1) + " missing or out of order");
             }
         }
-        return List.copyOf(formulas);
+        return formulas;
     }
 
-    private static BuiltInFormula.Part part(final String display, final String inputs, final String program) {
-        final var shown = ProgramParser.parse(display);
-        final var names = inputs.isBlank() ? List.<String>of() : Arrays.asList(inputs.split(" "));
-        return new BuiltInFormula.Part(shown, names, program == null ? shown : ProgramParser.parse(program));
+    /// Collects the formulas line by line. The last part and the last formula are complete only when the
+    /// next one begins.
+    private static final class ResourceReader {
+
+        private final List<BuiltInFormula> formulas = new ArrayList<>();
+
+        private int number;
+        private boolean cyclic;
+        private final List<BuiltInFormula.Part> parts = new ArrayList<>();
+
+        /// The display of the current part, or `null` before the first part of a formula.
+        private String display;
+        private String inputs;
+        /// The program of the current part, or `null` if it is the display.
+        private String program;
+
+        void line(final String line) {
+            final var content = line.substring(Math.min(2, line.length())).strip();
+            switch (line.charAt(0)) {
+                case '#' -> {
+                    endFormula();
+                    beginFormula(line);
+                }
+                case '@' -> {
+                    endPart();
+                    beginPart(content);
+                }
+                case '?' -> this.inputs = content;
+                case '=' -> this.program = content;
+                default -> throw new IllegalArgumentException("Unexpected line in formulas.txt: " + line);
+            }
+        }
+
+        private void beginFormula(final String title) {
+            this.cyclic = title.startsWith("#*");
+            final var header = title.substring(this.cyclic ? 2 : 1).strip();
+            this.number = Integer.parseInt(header.substring(0, header.indexOf(' ')));
+        }
+
+        void endFormula() {
+            if (this.number > 0) {
+                endPart();
+                this.formulas.add(new BuiltInFormula(this.number, this.parts, this.cyclic));
+                this.parts.clear();
+            }
+        }
+
+        private void beginPart(final String text) {
+            this.display = text;
+            this.inputs = "";
+            this.program = null;
+        }
+
+        private void endPart() {
+            if (this.display != null) {
+                final var shown = ProgramParser.parse(this.display);
+                final var names = this.inputs.isBlank() ? List.<String>of() : List.of(this.inputs.split(" "));
+                this.parts.add(new BuiltInFormula.Part(shown, names,
+                        this.program == null ? shown : ProgramParser.parse(this.program)));
+                this.display = null;
+            }
+        }
     }
 }

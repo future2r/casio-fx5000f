@@ -45,19 +45,19 @@ final class BaseNEvaluator {
     /// @throws CalculationException if the calculation fails
     static Evaluator.Result evaluate(final List<Step> steps, final int from, final int to, final Radix radix,
             final Evaluator.Context context) throws CalculationException {
-        return Evaluator.assign(steps, from, to,
+        return Variables.assign(steps, from, to,
                 (start, end) -> new BaseNEvaluator(steps, start, end, radix, context).run());
     }
 
     private Evaluator.Result run() throws CalculationException {
         final var value = BigDecimal.valueOf(or());
         if (peek() == Token.STORE) {
-            return new Evaluator.Result(value, Evaluator.storeIndex(this.steps, this.position, this.to), null);
+            return new Evaluator.Result(value, Lexer.storeIndex(this.steps, this.position, this.to));
         }
         if (this.position < this.to) {
             throw new CalculationException(ErrorType.SYNTAX, this.position);
         }
-        return new Evaluator.Result(value, -1, null);
+        return new Evaluator.Result(value);
     }
 
     private long or() throws CalculationException {
@@ -171,8 +171,8 @@ final class BaseNEvaluator {
             return whole(literal.value(), start);
         }
         if (atVariable()) {
-            this.position = Evaluator.nameEnd(this.steps, start, this.to);
-            return whole(this.context.variable(Evaluator.name(this.steps, start)), start);
+            this.position = Variables.nameEnd(this.steps, start, this.to);
+            return whole(this.context.variable(Variables.name(this.steps, start)), start);
         }
         final var token = peek();
         if (token == Token.ANS) {
@@ -181,18 +181,19 @@ final class BaseNEvaluator {
         }
         if (token == Token.CONSTANT_MEMORY) {
             this.position += 2;
-            return whole(this.context.constant(Evaluator.memoryIndex(this.steps, start + 1, this.to)), start);
+            return whole(this.context.constant(Lexer.memoryIndex(this.steps, start + 1, this.to)), start);
         }
         if (token == null || token.kind() != Token.Kind.RADIX) {
             return number(this.radix, start);
         }
         next();
-        return number(switch (token) {
+        final var system = switch (token) {
             case BINARY_VALUE -> Radix.BINARY;
             case OCTAL_VALUE -> Radix.OCTAL;
             case DECIMAL_VALUE -> Radix.DECIMAL;
             default -> Radix.HEXADECIMAL;
-        }, start);
+        };
+        return number(system, start);
     }
 
     private long number(final Radix system, final int start) throws CalculationException {

@@ -69,68 +69,103 @@ public final class IconGenerator {
 
     /// The motif: an upright calculator filling the height of the icon.
     private static void draw(final Graphics2D g, final int size) {
-        final var small = size <= 24;
-        final var medium = size <= 48;
-
-        // The case: about 7 × 13 cm, a bit wider in small icons so that the keys stay visible
+        // about 7 × 13 cm, a bit wider in small icons so that the keys stay visible
         final var height = size * 0.96;
-        final var width = height * (small ? 0.66 : 0.6);
-        final var left = (size - width) / 2;
-        final var top = (size - height) / 2;
-        final var corner = width * 0.12;
+        final var width = height * (isSmall(size) ? 0.66 : 0.6);
+        final var body = new Rectangle2D.Double((size - width) / 2, (size - height) / 2, width, height);
+        final var upperHeight = height * 0.36;
+        drawCase(g, body, size);
+        drawUpperPart(g, new Rectangle2D.Double(body.x, body.y, width, upperHeight), size);
+        drawKeyboard(g, body, body.y + upperHeight, size);
+    }
+
+    private static boolean isSmall(final int size) {
+        return size <= 24;
+    }
+
+    private static boolean isMedium(final int size) {
+        return !isSmall(size) && size <= 48;
+    }
+
+    /// The diameter of the rounded corners of the case, or of a part as wide as the case.
+    private static double corner(final Rectangle2D.Double part) {
+        return part.width * 0.12;
+    }
+
+    private static void drawCase(final Graphics2D g, final Rectangle2D.Double body, final int size) {
+        final var corner = corner(body);
         g.setColor(SILVER_EDGE);
-        g.fill(new RoundRectangle2D.Double(left, top, width, height, corner, corner));
+        g.fill(new RoundRectangle2D.Double(body.x, body.y, body.width, body.height, corner, corner));
         final var rim = Math.max(1.0, size / 64.0);
         g.setColor(SILVER);
-        g.fill(new RoundRectangle2D.Double(left + rim, top + rim, width - 2 * rim, height - 2 * rim, corner,
-                corner));
+        g.fill(new RoundRectangle2D.Double(body.x + rim, body.y + rim, body.width - 2 * rim, body.height - 2 * rim,
+                corner, corner));
+    }
 
-        // The black upper part with the display
-        final var upper = height * 0.36;
+    /// The black upper part with the display; only its upper corners are rounded.
+    private static void drawUpperPart(final Graphics2D g, final Rectangle2D.Double upper, final int size) {
+        final var corner = corner(upper);
         g.setColor(CASE);
-        g.fill(new RoundRectangle2D.Double(left, top, width, upper, corner, corner));
-        g.fill(new Rectangle2D.Double(left, top + upper / 2, width, upper / 2));
-        final var lcdLeft = left + width * 0.1;
-        final var lcdTop = top + upper * (small ? 0.22 : 0.28);
-        final var lcdWidth = width * 0.8;
-        final var lcdHeight = upper * (small ? 0.52 : 0.44);
+        g.fill(new RoundRectangle2D.Double(upper.x, upper.y, upper.width, upper.height, corner, corner));
+        g.fill(new Rectangle2D.Double(upper.x, upper.y + upper.height / 2, upper.width, upper.height / 2));
+        final var lcd = new Rectangle2D.Double(upper.x + upper.width * 0.1,
+                upper.y + upper.height * (isSmall(size) ? 0.22 : 0.28), upper.width * 0.8,
+                upper.height * (isSmall(size) ? 0.52 : 0.44));
         g.setColor(LCD);
-        g.fill(new Rectangle2D.Double(lcdLeft, lcdTop, lcdWidth, lcdHeight));
-        if (!small) {
-            drawDigits(g, lcdLeft, lcdTop, lcdWidth, lcdHeight, medium);
+        g.fill(lcd);
+        if (!isSmall(size)) {
+            drawDigits(g, lcd, isMedium(size) ? 0.16 : 0.12);
         }
+    }
 
-        // The keyboard: dark keys, the bottom row ends with the orange FMLA key and the grey EXE key
-        final var columns = small ? 3 : medium ? 4 : 5;
-        final var rows = small ? 3 : medium ? 4 : 5;
-        final var padX = width * 0.1;
-        final var keysTop = top + upper + height * 0.05;
-        final var keysBottom = top + height - height * 0.06;
-        final var cellWidth = (width - 2 * padX) / columns;
-        final var cellHeight = (keysBottom - keysTop) / rows;
-        final var gap = Math.max(1.0, cellWidth * (small ? 0.25 : 0.2));
-        for (var row = 0; row < rows; row++) {
-            for (var column = 0; column < columns; column++) {
-                final var last = row == rows - 1;
-                g.setColor(last && column == columns - 2 ? ORANGE : last && column == columns - 1 ? GREY_KEY : KEY);
-                final var x = left + padX + column * cellWidth + gap / 2;
+    /// The dark keys; the bottom row ends with the orange FMLA key and the grey EXE key.
+    private static void drawKeyboard(final Graphics2D g, final Rectangle2D.Double body, final double top,
+            final int size) {
+        final var count = keysPerRow(size);
+        final var padX = body.width * 0.1;
+        final var keysTop = top + body.height * 0.05;
+        final var keysBottom = body.y + body.height - body.height * 0.06;
+        final var cellWidth = (body.width - 2 * padX) / count;
+        final var cellHeight = (keysBottom - keysTop) / count;
+        final var gap = Math.max(1.0, cellWidth * (isSmall(size) ? 0.25 : 0.2));
+        final var width = cellWidth - gap;
+        final var height = cellHeight - gap;
+        for (var row = 0; row < count; row++) {
+            for (var column = 0; column < count; column++) {
+                final var x = body.x + padX + column * cellWidth + gap / 2;
                 final var y = keysTop + row * cellHeight + gap / 2;
-                final var w = cellWidth - gap;
-                final var h = cellHeight - gap;
-                g.fill(new RoundRectangle2D.Double(x, y, w, h, w * 0.25, w * 0.25));
+                g.setColor(row == count - 1 ? bottomKeyColor(count - 1 - column) : KEY);
+                g.fill(new RoundRectangle2D.Double(x, y, width, height, width * 0.25, width * 0.25));
             }
         }
     }
 
+    /// The number of keys in a row, which is also the number of rows.
+    private static int keysPerRow(final int size) {
+        if (isSmall(size)) {
+            return 3;
+        }
+        return isMedium(size) ? 4 : 5;
+    }
+
+    private static Color bottomKeyColor(final int positionFromRight) {
+        return switch (positionFromRight) {
+            case 0 -> GREY_KEY;
+            case 1 -> ORANGE;
+            default -> KEY;
+        };
+    }
+
     /// Draws the number 5000 right-aligned in seven segments, like the lower line of the LCD.
-    private static void drawDigits(final Graphics2D g, final double left, final double top, final double width,
-            final double height, final boolean medium) {
-        final var digitHeight = height * 0.62;
+    ///
+    /// @param weight the thickness of the segments in proportion to the height of the digits
+    private static void drawDigits(final Graphics2D g, final Rectangle2D.Double lcd, final double weight) {
+        final var digitHeight = lcd.height * 0.62;
         final var digitWidth = digitHeight * 0.5;
-        final var thickness = Math.max(1.0, digitHeight * (medium ? 0.16 : 0.12));
+        final var thickness = Math.max(1.0, digitHeight * weight);
         final var spacing = digitWidth * 0.45;
-        final var y = top + (height - digitHeight) / 2;
-        var x = left + width - width * 0.08 - DIGITS.length * (digitWidth + spacing) + spacing;
+        final var y = lcd.y + (lcd.height - digitHeight) / 2;
+        var x = lcd.x + lcd.width - lcd.width * 0.08 - DIGITS.length * (digitWidth + spacing) + spacing;
         g.setColor(SEGMENT);
         for (final var segments : DIGITS) {
             final var middle = y + digitHeight / 2 - thickness / 2;

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 import org.junit.jupiter.api.Test;
@@ -17,12 +18,12 @@ class RobustnessTest {
 
     private static final int SEQUENCES = 2_000;
     private static final int LENGTH = 60;
+    private static final Key[] KEYS = Key.values();
 
     /// Switching off at any time loses no memory, and stored formulas of every mode can be executed.
     @Test
     void storedFormulasAndPower() {
         final var random = new Random(5001);
-        final var keys = Key.values();
         for (var i = 0; i < SEQUENCES; i++) {
             final var calculator = new Calculator(new Random(1));
             Keys.press(calculator, "MODE 2 EXE ALPHA [A] ÷ 3 : ALPHA Prog ALPHA [B] ALPHA Prog "
@@ -30,22 +31,7 @@ class RobustnessTest {
             final var pressed = new ArrayList<String>();
             assertDoesNotThrow(() -> {
                 for (var j = 0; j < LENGTH; j++) {
-                    final var next = random.nextInt(20);
-                    if (next == 0) {
-                        final var memory = calculator.memory();
-                        calculator.switchPower(false);
-                        calculator.switchPower(true);
-                        assertEquals(memory, calculator.memory());
-                        pressed.add("power");
-                    } else if (next < 3) {
-                        final var keysOfProg = "Prog " + random.nextInt(3) + " EXE";
-                        pressed.add(keysOfProg);
-                        Keys.press(calculator, keysOfProg);
-                    } else {
-                        final var key = keys[random.nextInt(keys.length)];
-                        pressed.add(key.name());
-                        calculator.press(key);
-                    }
+                    pressAnything(calculator, random, pressed);
                     checkDisplay(calculator);
                 }
             }, pressed::toString);
@@ -56,20 +42,41 @@ class RobustnessTest {
     @ValueSource(strings = {"AC", "MODE -", "MODE ×", "MODE ÷", "MODE 2 EXE", "MODE × MODE 2 EXE", "MODE 8 1 EXE"})
     void randomKeys(final String start) {
         final var random = new Random(5000);
-        final var keys = Key.values();
         for (var i = 0; i < SEQUENCES; i++) {
             final var calculator = new Calculator(new Random(1));
             Keys.press(calculator, start);
             final var pressed = new ArrayList<Key>();
             assertDoesNotThrow(() -> {
                 for (var j = 0; j < LENGTH; j++) {
-                    final var key = keys[random.nextInt(keys.length)];
+                    final var key = KEYS[random.nextInt(KEYS.length)];
                     pressed.add(key);
                     calculator.press(key);
                     checkDisplay(calculator);
                 }
                 calculator.memory().formulas().forEach(formula -> StepCodec.encode(formula.steps()));
             }, () -> start + " " + pressed);
+        }
+    }
+
+    /// Presses a random key, or now and then executes a formula or switches the power off and on.
+    ///
+    /// @param pressed receives a description of what is pressed
+    private static void pressAnything(final Calculator calculator, final Random random, final List<String> pressed) {
+        final var action = random.nextInt(20);
+        if (action == 0) {
+            pressed.add("power");
+            final var memory = calculator.memory();
+            calculator.switchPower(false);
+            calculator.switchPower(true);
+            assertEquals(memory, calculator.memory());
+        } else if (action < 3) {
+            final var formula = "Prog " + random.nextInt(3) + " EXE";
+            pressed.add(formula);
+            Keys.press(calculator, formula);
+        } else {
+            final var key = KEYS[random.nextInt(KEYS.length)];
+            pressed.add(key.name());
+            calculator.press(key);
         }
     }
 

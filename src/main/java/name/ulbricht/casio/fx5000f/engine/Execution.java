@@ -11,9 +11,14 @@ final class Execution {
     private List<Step> shown = List.of();
     private int offset;
 
-    /// Creates the execution of a program from its beginning.
+    /// Creates the execution of an input line or built-in formula from its beginning.
+    Execution(final Program program) {
+        this(program, -1);
+    }
+
+    /// Creates the execution of a user formula from its beginning.
     ///
-    /// @param memory the memory if the program is a user formula, else -1
+    /// @param memory the memory of the user formula, or -1 if the program is none
     Execution(final Program program, final int memory) {
         this.program = program;
         this.memory = memory;

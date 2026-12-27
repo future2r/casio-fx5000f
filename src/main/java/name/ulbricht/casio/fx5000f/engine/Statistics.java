@@ -141,9 +141,9 @@ final class Statistics {
     private BigDecimal deviation(final BigDecimal sum, final BigDecimal sumOfSquares, final BigDecimal divisor) {
         final var squares = subtract(sumOfSquares, divide(multiply(sum, sum), n()));
         // rounding may leave a tiny negative sum for equal data
-        final var noise = sumOfSquares.movePointLeft(Precision.DISPLAY_DIGITS);
-        return DecimalMath.sqrt(divide(squares.negate().compareTo(noise) > 0 || squares.signum() > 0
-                ? squares : BigDecimal.ZERO, divisor));
+        final var tolerance = sumOfSquares.movePointLeft(Precision.DISPLAY_DIGITS);
+        final var roundingError = squares.signum() < 0 && squares.negate().compareTo(tolerance) <= 0;
+        return DecimalMath.sqrt(divide(roundingError ? BigDecimal.ZERO : squares, divisor));
     }
 
     // Each operation is rounded to the internal precision, as the calculator does.

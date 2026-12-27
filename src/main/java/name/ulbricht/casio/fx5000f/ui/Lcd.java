@@ -51,13 +51,12 @@ final class Lcd {
     private static final double EXPONENT_WIDTH = 26;
     private static final double EXPONENT_HEIGHT = 50;
     private static final int POSITIONS = 10;
-    private static final double SLANT = 0.08;
     private static final double LABEL_X = 30;
     private static final double LABEL_Y = 168;
     private static final double LABEL_PITCH = 5.2;
     private static final double LABEL_DOT = 4.4;
 
-    /// Indicators with their position from the left; boxed ones are drawn inverted.
+    /// The indicators with their position from the left.
     private static final Map<Indicator, Double> INDICATOR_X = Map.ofEntries(
             Map.entry(Indicator.SHIFT, 30.0), Map.entry(Indicator.ALPHA, 62.0), Map.entry(Indicator.MODE, 94.0),
             Map.entry(Indicator.POWER, 140.0), Map.entry(Indicator.HYP, 190.0), Map.entry(Indicator.DISP, 370.0),
@@ -66,13 +65,6 @@ final class Lcd {
             Map.entry(Indicator.DEGREES, 760.0), Map.entry(Indicator.RADIANS, 760.0),
             Map.entry(Indicator.GRADS, 760.0), Map.entry(Indicator.BINARY, 764.0), Map.entry(Indicator.OCTAL, 764.0),
             Map.entry(Indicator.DECIMAL, 764.0), Map.entry(Indicator.HEXADECIMAL, 764.0));
-
-    /// Segments a to g of the digits 0 to 9 and the hexadecimal digits A to F.
-    private static final Map<Character, String> SEGMENTS = Map.ofEntries(
-            Map.entry('0', "abcdef"), Map.entry('1', "bc"), Map.entry('2', "abdeg"), Map.entry('3', "abcdg"),
-            Map.entry('4', "bcfg"), Map.entry('5', "acdfg"), Map.entry('6', "acdefg"), Map.entry('7', "abc"),
-            Map.entry('8', "abcdefg"), Map.entry('9', "abcdfg"), Map.entry('A', "abcefg"), Map.entry('b', "cdefg"),
-            Map.entry('C', "adef"), Map.entry('d', "bcdeg"), Map.entry('E', "adefg"), Map.entry('F', "aefg"));
 
     /// The index of the first character shown on the upper line.
     private int offset;
@@ -111,37 +103,60 @@ final class Lcd {
     private void drawUpper(final GraphicsContext g, final Calculator calculator, final boolean blink) {
         final var text = calculator.upper();
         final var cursor = calculator.cursor();
-        if (cursor < 0) {
-            this.offset = calculator.upperOffset();
-        } else {
-            this.offset = Math.min(this.offset, cursor);
-            this.offset = Math.max(this.offset, cursor - (CHARACTERS - 1));
-        }
-        this.offset = Math.max(0, Math.min(this.offset, Math.max(0, text.length() - CHARACTERS + 1)));
+        scrollTo(cursor < 0 ? calculator.upperOffset() : offsetShowing(cursor), text.length());
         for (var i = 0; i < CHARACTERS; i++) {
             final var index = this.offset + i;
-            final var x = UPPER_X + i * CELL;
-            final var atCursor = index == cursor;
-            var c = index < text.length() ? text.charAt(index) : ' ';
-            if (atCursor && blink && calculator.blockCursor() && !calculator.insertMode()) {
-                c = '■';
-            }
-            drawCharacter(g, c, x, UPPER_Y, PITCH, DOT);
-            if (atCursor && calculator.insertMode()) {
-                g.setStroke(INK);
-                g.setLineWidth(2);
-                g.strokeRect(x - 3, UPPER_Y - 4, CELL - 3, (DotFont.ROWS + 1) * PITCH + 2);
-            } else if (atCursor && blink && !calculator.blockCursor()) {
-                for (var column = 0; column < DotFont.COLUMNS; column++) {
-                    g.fillRect(x + column * PITCH, UPPER_Y + DotFont.ROWS * PITCH + 2, DOT, DOT);
-                }
+            drawUpperCharacter(g, upperCharacter(calculator, index, blink), i);
+            if (index == cursor) {
+                drawCursor(g, calculator, UPPER_X + i * CELL, blink);
             }
         }
         if (this.offset > 0) {
-            drawCharacter(g, '←', UPPER_X - CELL, UPPER_Y, PITCH, DOT);
+            drawUpperCharacter(g, '←', -1);
         }
         if (text.length() > this.offset + CHARACTERS) {
-            drawCharacter(g, '→', UPPER_X + CHARACTERS * CELL, UPPER_Y, PITCH, DOT);
+            drawUpperCharacter(g, '→', CHARACTERS);
+        }
+    }
+
+    /// Returns the character at an index of the upper line: the blinking block cursor hides the one below it.
+    private static char upperCharacter(final Calculator calculator, final int index, final boolean blink) {
+        if (index == calculator.cursor() && blink && calculator.blockCursor() && !calculator.insertMode()) {
+            return '■';
+        }
+        final var text = calculator.upper();
+        return index < text.length() ? text.charAt(index) : ' ';
+    }
+
+    /// Returns the offset closest to the current one that shows the cursor.
+    private int offsetShowing(final int cursor) {
+        return Math.clamp(this.offset, cursor - (CHARACTERS - 1), cursor);
+    }
+
+    /// Sets the offset, at most so far that the last character is followed by a blank.
+    private void scrollTo(final int target, final int length) {
+        this.offset = Math.clamp(target, 0, Math.max(0, length - CHARACTERS + 1));
+    }
+
+    /// Draws a character of the upper line.
+    ///
+    /// @param position the position from the left; the scroll arrows are at -1 and [#CHARACTERS]
+    private static void drawUpperCharacter(final GraphicsContext g, final char c, final int position) {
+        drawCharacter(g, c, UPPER_X + position * CELL, UPPER_Y, PITCH, DOT);
+    }
+
+    /// Draws the cursor at a character: a frame in insert mode, else a blinking line below it. The block cursor
+    /// is a character, see [#upperCharacter].
+    private static void drawCursor(final GraphicsContext g, final Calculator calculator, final double x,
+            final boolean blink) {
+        if (calculator.insertMode()) {
+            g.setStroke(INK);
+            g.setLineWidth(2);
+            g.strokeRect(x - 3, UPPER_Y - 4, CELL - 3, (DotFont.ROWS + 1) * PITCH + 2);
+        } else if (blink && !calculator.blockCursor()) {
+            for (var column = 0; column < DotFont.COLUMNS; column++) {
+                g.fillRect(x + column * PITCH, UPPER_Y + DotFont.ROWS * PITCH + 2, DOT, DOT);
+            }
         }
     }
 
@@ -157,6 +172,7 @@ final class Lcd {
         }
     }
 
+    /// Draws the lit indicators; boxed ones are inverted.
     private static void drawIndicators(final GraphicsContext g, final Calculator calculator) {
         g.setFont(INDICATOR_FONT);
         g.setTextAlign(TextAlignment.LEFT);
@@ -186,15 +202,15 @@ final class Lcd {
     private static void drawMantissa(final GraphicsContext g, final String mantissa) {
         var text = mantissa;
         if (text.startsWith("-")) {
-            drawSegments(g, "g", SIGN_X, LOWER_Y, DIGIT_WIDTH * 0.8, DIGIT_HEIGHT);
+            new SegmentDigit(SIGN_X, LOWER_Y, DIGIT_WIDTH * 0.8, DIGIT_HEIGHT).drawMinus(g);
             text = text.substring(1);
         }
-        final var digits = (int) text.chars().filter(c -> SEGMENTS.containsKey((char) c)).count();
+        final var digits = (int) text.chars().filter(c -> SegmentDigit.isDigit((char) c)).count();
         var position = POSITIONS - digits - 1;
         for (final var c : text.toCharArray()) {
-            if (SEGMENTS.containsKey(c)) {
+            if (SegmentDigit.isDigit(c)) {
                 position++;
-                drawSegments(g, SEGMENTS.get(c), digitX(position), LOWER_Y, DIGIT_WIDTH, DIGIT_HEIGHT);
+                new SegmentDigit(digitX(position), LOWER_Y, DIGIT_WIDTH, DIGIT_HEIGHT).draw(g, c);
             } else if (c == '.') {
                 g.fillRect(digitX(position) + DIGIT_WIDTH + 4, LOWER_Y + DIGIT_HEIGHT - 9, 9, 9);
             } else {
@@ -209,66 +225,14 @@ final class Lcd {
     }
 
     private static void drawExponent(final GraphicsContext g, final String exponent) {
-        if (exponent.isEmpty()) {
-            return;
-        }
         var digits = exponent;
         if (digits.startsWith("-")) {
-            drawSegments(g, "g", EXPONENT_X - 4, LOWER_Y, EXPONENT_WIDTH * 0.7, EXPONENT_HEIGHT);
+            new SegmentDigit(EXPONENT_X - 4, LOWER_Y, EXPONENT_WIDTH * 0.7, EXPONENT_HEIGHT).drawMinus(g);
             digits = digits.substring(1);
         }
         for (var i = 0; i < digits.length(); i++) {
-            drawSegments(g, SEGMENTS.get(digits.charAt(i)), EXPONENT_X + 24 + i * EXPONENT_PITCH, LOWER_Y,
-                    EXPONENT_WIDTH, EXPONENT_HEIGHT);
+            new SegmentDigit(EXPONENT_X + 24 + i * EXPONENT_PITCH, LOWER_Y, EXPONENT_WIDTH, EXPONENT_HEIGHT)
+                    .draw(g, digits.charAt(i));
         }
-    }
-
-    /// Draws segments a to g of a seven-segment digit, slanted slightly to the right like the original.
-    static void drawSegments(final GraphicsContext g, final String segments, final double x, final double y,
-            final double width, final double height) {
-        final var t = width * 0.2;
-        final var gap = t * 0.3;
-        final var middle = y + height / 2;
-        final var bottom = y + height;
-        final var right = x + width - t;
-        for (final var segment : segments.toCharArray()) {
-            switch (segment) {
-                case 'a' -> horizontal(g, x, y, width, t, gap, bottom);
-                case 'g' -> horizontal(g, x, middle - t / 2, width, t, gap, bottom);
-                case 'd' -> horizontal(g, x, bottom - t, width, t, gap, bottom);
-                case 'f' -> vertical(g, x, y, middle, t, gap, bottom);
-                case 'b' -> vertical(g, right, y, middle, t, gap, bottom);
-                case 'e' -> vertical(g, x, middle, bottom, t, gap, bottom);
-                case 'c' -> vertical(g, right, middle, bottom, t, gap, bottom);
-                default -> throw new IllegalArgumentException("segment " + segment);
-            }
-        }
-    }
-
-    /// A horizontal segment of thickness `t` from its top edge `y`, with pointed ends.
-    private static void horizontal(final GraphicsContext g, final double x, final double y, final double width,
-            final double t, final double gap, final double bottom) {
-        final double[] xs = {x + gap + t / 2, x + width - gap - t / 2, x + width - gap, x + width - gap - t / 2,
-            x + gap + t / 2, x + gap};
-        final double[] ys = {y, y, y + t / 2, y + t, y + t, y + t / 2};
-        fillSlanted(g, xs, ys, bottom);
-    }
-
-    /// A vertical segment of thickness `t` from `top` to `end`, with pointed ends.
-    private static void vertical(final GraphicsContext g, final double x, final double top, final double end,
-            final double t, final double gap, final double bottom) {
-        final double[] xs = {x + t / 2, x + t, x + t, x + t / 2, x, x};
-        final double[] ys = {top + gap, top + gap + t / 2, end - gap - t / 2, end - gap, end - gap - t / 2,
-            top + gap + t / 2};
-        fillSlanted(g, xs, ys, bottom);
-    }
-
-    /// Fills a polygon, shearing it to the right in proportion to the height above `bottom`.
-    private static void fillSlanted(final GraphicsContext g, final double[] xs, final double[] ys,
-            final double bottom) {
-        for (var i = 0; i < xs.length; i++) {
-            xs[i] += (bottom - ys[i]) * SLANT;
-        }
-        g.fillPolygon(xs, ys, xs.length);
     }
 }

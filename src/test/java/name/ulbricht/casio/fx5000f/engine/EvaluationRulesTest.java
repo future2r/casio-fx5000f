@@ -91,7 +91,7 @@ class EvaluationRulesTest extends CalculatorTestSupport {
     }
 
     @Test
-    void inputRanges() {
+    void inputRangesOfFunctions() {
         fails("70 SHIFT x⁻¹ EXE", ErrorType.MATH);
         fails("2.5 SHIFT x⁻¹ EXE", ErrorType.MATH);
         fails("0 x⁻¹ EXE", ErrorType.MATH);
@@ -105,6 +105,11 @@ class EvaluationRulesTest extends CalculatorTestSupport {
         fails("hyp SHIFT cos 5 EXP 99 EXE", ErrorType.MATH);
         calculates("hyp SHIFT sin 4.9 EXP 99 EXE", "230.2383066");
         calculates("sin 1 EXP (-) 50 EXE", "1.745329252^-52");
+        calculates("SHIFT ln (-) 300 EXE", "0.");
+    }
+
+    @Test
+    void inputRangesOfPowersAndRoots() {
         fails("0 SHIFT xⁿ 0 EXE", ErrorType.MATH);
         fails("( (-) 2 ) SHIFT xⁿ 0.5 EXE", ErrorType.MATH);
         calculates("(-) 2 SHIFT xⁿ 2 EXE", "-4.");
@@ -115,7 +120,6 @@ class EvaluationRulesTest extends CalculatorTestSupport {
         calculates("SHIFT ˣ√ 0 EXE", "0.");
         calculates("2 ˣ√ 0 EXE", "0.");
         fails("( (-) 2 ) ˣ√ 0 EXE", ErrorType.MATH);
-        calculates("SHIFT ln (-) 300 EXE", "0.");
     }
 
     @Test

@@ -53,6 +53,59 @@ final class CaseLayout {
     private static final double NUMBER_WIDTH = 170;
     private static final double NUMBER_HEIGHT = 128;
 
+    /// The keys of the grid, row by row: key, face, label, and the labels above left, above right, below
+    /// left and below right in the markup of [KeySpec].
+    private static final String[][] FUNCTION_KEYS = {
+        {"SHIFT", "ORANGE", "SHIFT", "", "", "", ""},
+        {"ALPHA", "RED", "ALPHA", "b:[A]-LOCK", "", "", ""},
+        {"PROG", "LIGHT", "Prog", "b:𝕂", "", "", "r:\""},
+        {"LEFT", "LIGHT", "⇦", "b:LOOK", "", "", ""},
+        {"RIGHT", "LIGHT", "⇨", "b:INS", "", "", ""},
+        {"MODE", "LIGHT", "MODE", "", "", "", ""},
+        {"COLON", "LIGHT", ":", "b:◢", "r:[SML]", "", ""},
+        {"ENG", "LIGHT", "ENG", "b:←", "r:[GREEK]", "g:Not", "g:[xor]"},
+        {"SQRT", "LIGHT", "√", "", "r:[A]", "g:Dec", "g:[d]"},
+        {"SQUARE", "LIGHT", "x²", "b:Abs", "r:[a]", "g:Hex", "g:[h]"},
+        {"LOG", "LIGHT", "log", "b:10ˣ", "r:[n]", "g:Bin", "g:[b]"},
+        {"LN", "LIGHT", "ln", "b:eˣ", "r:[CONST]", "g:Oct", "g:[o]"},
+        {"RECIPROCAL", "LIGHT", "x⁻¹", "b:x!", "r:α", "g:[A]", "r:A"},
+        {"DMS", "LIGHT", "°'\"", "b:←", "r:β", "g:[B]", "r:B"},
+        {"HYP", "LIGHT", "hyp", "", "r:γ", "g:[C]", "r:C"},
+        {"SIN", "LIGHT", "sin", "b:sin⁻¹", "r:δ", "g:[D]", "r:D"},
+        {"COS", "LIGHT", "cos", "b:cos⁻¹", "r:ε", "g:[E]", "r:E"},
+        {"TAN", "LIGHT", "tan", "b:tan⁻¹", "r:η", "g:[F]", "r:F"},
+        {"NEGATE", "LIGHT", "(−)", "b:=", "r:θ", "g:Neg", "r:G"},
+        {"STORE", "LIGHT", "→", "b:⌟", "r:λ", "", "r:H"},
+        {"OPEN", "LIGHT", "(", "b:,", "r:μ", "", "r:I"},
+        {"CLOSE", "LIGHT", ")", "b:;", "r:ν", "", "r:J"},
+        {"POWER", "LIGHT", "xⁿ", "b:xʸ", "r:ρ", "g:and|u:[cl]", "r:K"},
+        {"ROOT", "LIGHT", "ˣ√", "b:³√", "r:σ", "g:or|u:[DT]", "r:L"},
+    };
+
+    /// The number keys and the keys beside them, row by row, in the same form.
+    private static final String[][] NUMBER_KEYS = {
+        {"DIGIT_7", "DARK", "7", "r:Nᴀ", "r:τ", "", ""},
+        {"DIGIT_8", "DARK", "8", "r:k", "r:φ", "", ""},
+        {"DIGIT_9", "DARK", "9", "r:Vm", "r:χ", "", ""},
+        {"DEL", "GREY", "DEL", "b:Mcl", "", "", ""},
+        {"AC", "GREY", "AC", "", "", "", ""},
+        {"DIGIT_4", "DARK", "4", "r:e|u:[A]", "r:ψ M", "", ""},
+        {"DIGIT_5", "DARK", "5", "r:me|u:[B]", "r:ω N", "", ""},
+        {"DIGIT_6", "DARK", "6", "r:u|u:[r]", "r:Τ O", "", ""},
+        {"TIMES", "DARK", "×", "r:ε₀", "r:Δ", "", ""},
+        {"DIVIDE", "DARK", "/", "r:μ₀|u:[Scl]", "r:Π", "", ""},
+        {"DIGIT_1", "DARK", "1", "r:c|u:[ȳ]|u:[Σy²]", "r:Σ P", "", ""},
+        {"DIGIT_2", "DARK", "2", "r:h|u:[yσn]|u:[Σy]", "r:Ω Q", "", ""},
+        {"DIGIT_3", "DARK", "3", "r:G|u:[yσn-1]|u:[Σxy]", "r:R", "", ""},
+        {"PLUS", "DARK", "+", "r:g|u:[x̂]", "r:S", "", ""},
+        {"MINUS", "DARK", "−", "r:R|u:[ŷ]", "r:T", "", ""},
+        {"DIGIT_0", "DARK", "0", "b:Rnd|u:[x̄]|u:[Σx²]", "r:U", "", "r:Z"},
+        {"POINT", "DARK", "·", "b:Ran#|u:[xσn]|u:[Σx]", "r:V", "", "r:["},
+        {"EXP", "DARK", "EXP", "b:π|u:[xσn-1]|u:[n]", "r:W", "", "r:]"},
+        {"FMLA", "ORANGE", "FMLA", "", "r:X", "r:SPACE", ""},
+        {"EXE", "GREY", "EXE", "b:Ans", "r:Y", "", ""},
+    };
+
     /// All keys.
     static final List<KeySpec> KEYS = keys();
 
@@ -61,65 +114,21 @@ final class CaseLayout {
 
     private static List<KeySpec> keys() {
         final var keys = new ArrayList<KeySpec>();
-        final String[][] function = {
-            {"SHIFT", "ORANGE", "SHIFT", "", "", "", ""},
-            {"ALPHA", "RED", "ALPHA", "b:[A]-LOCK", "", "", ""},
-            {"PROG", "LIGHT", "Prog", "b:𝕂", "", "", "r:\""},
-            {"LEFT", "LIGHT", "⇦", "b:LOOK", "", "", ""},
-            {"RIGHT", "LIGHT", "⇨", "b:INS", "", "", ""},
-            {"MODE", "LIGHT", "MODE", "", "", "", ""},
-            {"COLON", "LIGHT", ":", "b:◢", "r:[SML]", "", ""},
-            {"ENG", "LIGHT", "ENG", "b:←", "r:[GREEK]", "g:Not", "g:[xor]"},
-            {"SQRT", "LIGHT", "√", "", "r:[A]", "g:Dec", "g:[d]"},
-            {"SQUARE", "LIGHT", "x²", "b:Abs", "r:[a]", "g:Hex", "g:[h]"},
-            {"LOG", "LIGHT", "log", "b:10ˣ", "r:[n]", "g:Bin", "g:[b]"},
-            {"LN", "LIGHT", "ln", "b:eˣ", "r:[CONST]", "g:Oct", "g:[o]"},
-            {"RECIPROCAL", "LIGHT", "x⁻¹", "b:x!", "r:α", "g:[A]", "r:A"},
-            {"DMS", "LIGHT", "°'\"", "b:←", "r:β", "g:[B]", "r:B"},
-            {"HYP", "LIGHT", "hyp", "", "r:γ", "g:[C]", "r:C"},
-            {"SIN", "LIGHT", "sin", "b:sin⁻¹", "r:δ", "g:[D]", "r:D"},
-            {"COS", "LIGHT", "cos", "b:cos⁻¹", "r:ε", "g:[E]", "r:E"},
-            {"TAN", "LIGHT", "tan", "b:tan⁻¹", "r:η", "g:[F]", "r:F"},
-            {"NEGATE", "LIGHT", "(−)", "b:=", "r:θ", "g:Neg", "r:G"},
-            {"STORE", "LIGHT", "→", "b:⌟", "r:λ", "", "r:H"},
-            {"OPEN", "LIGHT", "(", "b:,", "r:μ", "", "r:I"},
-            {"CLOSE", "LIGHT", ")", "b:;", "r:ν", "", "r:J"},
-            {"POWER", "LIGHT", "xⁿ", "b:xʸ", "r:ρ", "g:and|u:[cl]", "r:K"},
-            {"ROOT", "LIGHT", "ˣ√", "b:³√", "r:σ", "g:or|u:[DT]", "r:L"},
-        };
-        for (var i = 0; i < function.length; i++) {
-            final var spec = function[i];
-            keys.add(new KeySpec(Key.valueOf(spec[0]), FUNCTION_X[i % 6], FUNCTION_Y[i / 6], FUNCTION_WIDTH,
-                    FUNCTION_HEIGHT, Face.valueOf(spec[1]), spec[2], spec[3], spec[4], spec[5], spec[6]));
+        for (var i = 0; i < FUNCTION_KEYS.length; i++) {
+            keys.add(spec(FUNCTION_KEYS[i], FUNCTION_X[i % FUNCTION_X.length], FUNCTION_Y[i / FUNCTION_X.length],
+                    FUNCTION_WIDTH, FUNCTION_HEIGHT));
         }
-        final String[][] number = {
-            {"DIGIT_7", "DARK", "7", "r:Nᴀ", "r:τ", "", ""},
-            {"DIGIT_8", "DARK", "8", "r:k", "r:φ", "", ""},
-            {"DIGIT_9", "DARK", "9", "r:Vm", "r:χ", "", ""},
-            {"DEL", "GREY", "DEL", "b:Mcl", "", "", ""},
-            {"AC", "GREY", "AC", "", "", "", ""},
-            {"DIGIT_4", "DARK", "4", "r:e|u:[A]", "r:ψ M", "", ""},
-            {"DIGIT_5", "DARK", "5", "r:me|u:[B]", "r:ω N", "", ""},
-            {"DIGIT_6", "DARK", "6", "r:u|u:[r]", "r:Τ O", "", ""},
-            {"TIMES", "DARK", "×", "r:ε₀", "r:Δ", "", ""},
-            {"DIVIDE", "DARK", "/", "r:μ₀|u:[Scl]", "r:Π", "", ""},
-            {"DIGIT_1", "DARK", "1", "r:c|u:[ȳ]|u:[Σy²]", "r:Σ P", "", ""},
-            {"DIGIT_2", "DARK", "2", "r:h|u:[yσn]|u:[Σy]", "r:Ω Q", "", ""},
-            {"DIGIT_3", "DARK", "3", "r:G|u:[yσn-1]|u:[Σxy]", "r:R", "", ""},
-            {"PLUS", "DARK", "+", "r:g|u:[x̂]", "r:S", "", ""},
-            {"MINUS", "DARK", "−", "r:R|u:[ŷ]", "r:T", "", ""},
-            {"DIGIT_0", "DARK", "0", "b:Rnd|u:[x̄]|u:[Σx²]", "r:U", "", "r:Z"},
-            {"POINT", "DARK", "·", "b:Ran#|u:[xσn]|u:[Σx]", "r:V", "", "r:["},
-            {"EXP", "DARK", "EXP", "b:π|u:[xσn-1]|u:[n]", "r:W", "", "r:]"},
-            {"FMLA", "ORANGE", "FMLA", "", "r:X", "r:SPACE", ""},
-            {"EXE", "GREY", "EXE", "b:Ans", "r:Y", "", ""},
-        };
-        for (var i = 0; i < number.length; i++) {
-            final var spec = number[i];
-            keys.add(new KeySpec(Key.valueOf(spec[0]), NUMBER_X[i % 5], NUMBER_Y[i / 5], NUMBER_WIDTH,
-                    NUMBER_HEIGHT, Face.valueOf(spec[1]), spec[2], spec[3], spec[4], spec[5], spec[6]));
+        for (var i = 0; i < NUMBER_KEYS.length; i++) {
+            keys.add(spec(NUMBER_KEYS[i], NUMBER_X[i % NUMBER_X.length], NUMBER_Y[i / NUMBER_X.length],
+                    NUMBER_WIDTH, NUMBER_HEIGHT));
         }
         return List.copyOf(keys);
+    }
+
+    private static KeySpec spec(final String[] texts, final double x, final double y, final double width,
+            final double height) {
+        return new KeySpec(Key.valueOf(texts[0]), x, y, width, height, Face.valueOf(texts[1]), texts[2], texts[3],
+                texts[4], texts[5], texts[6]);
     }
 
     /// Returns the key at a point of the case.

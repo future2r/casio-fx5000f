@@ -22,6 +22,14 @@ final class Processor {
     record Outcome(NumberDisplay number, String variable) {
     }
 
+    /// A datum of the statistics.
+    ///
+    /// @param x         the x-datum
+    /// @param y         the y-datum, 0 in the SD mode
+    /// @param frequency how often it occurs
+    private record Datum(BigDecimal x, BigDecimal y, BigDecimal frequency) {
+    }
+
     private final RandomGenerator random;
 
     private final BigDecimal[] constants = new BigDecimal[Memory.CONSTANTS];
@@ -36,8 +44,8 @@ final class Processor {
 
     private final Statistics statistics = new Statistics(this.constants);
 
-    /// The last datum entered with `DT`: x, y and frequency; `null` if there is none.
-    private BigDecimal[] lastDatum;
+    /// The last datum entered with `DT`; `null` if there is none.
+    private Datum lastDatum;
 
     private final Evaluator.Context context = new Evaluator.Context() {
         @Override
@@ -219,8 +227,10 @@ final class Processor {
         if (this.mode != CalculationMode.BASE_N) {
             return Formatter.format(value, this.format);
         }
-        final var text = DecimalMath.isInteger(value) && value.toBigInteger().bitLength() < Long.SIZE
-                ? this.radix.format(value.longValue()) : null;
+        if (!DecimalMath.isInteger(value) || value.toBigInteger().bitLength() >= Long.SIZE) {
+            return null;
+        }
+        final var text = this.radix.format(value.longValue());
         return text == null ? null : new NumberDisplay(text, "");
     }
 
@@ -230,12 +240,7 @@ final class Processor {
         if (to - from != length) {
             throw new CalculationException(ErrorType.SYNTAX, Math.min(from + length, to));
         }
-        final var available = switch (command) {
-            case DEG, RAD, GRA, NORM, FIX, SCI, RND -> this.mode != CalculationMode.BASE_N;
-            case BIN, OCT, DEC, HEX -> this.mode == CalculationMode.BASE_N;
-            default -> true;
-        };
-        if (!available) {
+        if (!isAvailable(command)) {
             // only possible in a user formula whose calculation mode was changed
             throw new CalculationException(ErrorType.SYNTAX, from);
         }
@@ -244,13 +249,10 @@ final class Processor {
             case RAD -> this.angleUnit = AngleUnit.RADIANS;
             case GRA -> this.angleUnit = AngleUnit.GRADS;
             case NORM -> this.format = DisplayFormat.NORM;
-            case FIX, SCI -> {
-                if (!(steps.get(from + 1) instanceof final Token token && token.kind() == Token.Kind.DIGIT)) {
-                    throw new CalculationException(ErrorType.SYNTAX, from + 1);
-                }
-                final var digits = token.digit();
-                this.format = command == Token.FIX ? new DisplayFormat(DisplayFormat.Mode.FIX, digits)
-                        : new DisplayFormat(DisplayFormat.Mode.SCI, digits == 0 ? 10 : digits);
+            case FIX -> this.format = new DisplayFormat(DisplayFormat.Mode.FIX, digit(steps, from + 1));
+            case SCI -> {
+                final var digit = digit(steps, from + 1);
+                this.format = new DisplayFormat(DisplayFormat.Mode.SCI, digit == 0 ? 10 : digit);
             }
             case RND -> {
                 this.displayed = round(this.displayed);
@@ -269,6 +271,22 @@ final class Processor {
             case PROG -> throw new CalculationException(ErrorType.SYNTAX, from);
             default -> throw new IllegalStateException(command.name());
         }
+    }
+
+    /// Tells whether a command can be used in the current calculation mode.
+    private boolean isAvailable(final Token command) {
+        return switch (command) {
+            case DEG, RAD, GRA, NORM, FIX, SCI, RND -> this.mode != CalculationMode.BASE_N;
+            case BIN, OCT, DEC, HEX -> this.mode == CalculationMode.BASE_N;
+            default -> true;
+        };
+    }
+
+    private static int digit(final List<Step> steps, final int position) throws CalculationException {
+        if (steps.get(position) instanceof final Token token && token.kind() == Token.Kind.DIGIT) {
+            return token.digit();
+        }
+        throw new CalculationException(ErrorType.SYNTAX, position);
     }
 
     /// Rounds a value to the digits of the current display format.
@@ -291,11 +309,8 @@ final class Processor {
     /// @return the x-datum for the lower display
     /// @throws CalculationException if the sums leave the range of numbers
     NumberDisplay repeatDatum(final boolean delete) throws CalculationException {
-        final var datum = this.lastDatum.clone();
-        if (!delete) {
-            datum[2] = BigDecimal.ONE;
-        }
-        return enter(datum, delete, 0);
+        final var last = this.lastDatum;
+        return enter(delete ? last : new Datum(last.x(), last.y(), BigDecimal.ONE), delete, 0);
     }
 
     /// Enters a datum into the statistics, or deletes it.
@@ -315,31 +330,34 @@ final class Processor {
         return enter(parseDatum(steps, from, to), delete, to);
     }
 
-    private NumberDisplay enter(final BigDecimal[] datum, final boolean delete, final int position)
+    private NumberDisplay enter(final Datum datum, final boolean delete, final int position)
             throws CalculationException {
         try {
-            this.statistics.add(datum[0], datum[1], delete ? datum[2].negate() : datum[2]);
+            this.statistics.add(datum.x(), datum.y(), delete ? datum.frequency().negate() : datum.frequency());
         } catch (final ArithmeticException e) {
             throw new CalculationException(ErrorType.MATH, position);
         }
         this.lastDatum = delete ? null : datum;
-        this.displayed = datum[0];
+        this.displayed = datum.x();
         return Formatter.format(this.displayed, this.format);
     }
 
-    private BigDecimal[] parseDatum(final List<Step> steps, final int from, final int to)
-            throws CalculationException {
+    private Datum parseDatum(final List<Step> steps, final int from, final int to) throws CalculationException {
         final var comma = indexOf(Token.COMMA, steps, from, to);
         final var semicolon = indexOf(Token.SEMICOLON, steps, from, to);
         final var xEnd = Math.min(comma, semicolon);
-        final var pair = this.mode == CalculationMode.LR;
-        if (pair != comma < to || comma < to && semicolon < comma) {
-            throw new CalculationException(ErrorType.SYNTAX, pair ? xEnd : comma);
+        final var hasComma = comma < to;
+        if (this.mode == CalculationMode.LR) {
+            if (!hasComma || semicolon < comma) {
+                throw new CalculationException(ErrorType.SYNTAX, xEnd);
+            }
+        } else if (hasComma) {
+            throw new CalculationException(ErrorType.SYNTAX, comma);
         }
         final var x = value(steps, from, xEnd);
-        final var y = pair ? value(steps, comma + 1, semicolon) : BigDecimal.ZERO;
+        final var y = hasComma ? value(steps, comma + 1, semicolon) : BigDecimal.ZERO;
         final var frequency = semicolon < to ? value(steps, semicolon + 1, to) : BigDecimal.ONE;
-        return new BigDecimal[] {x, y, frequency};
+        return new Datum(x, y, frequency);
     }
 
     /// Returns the index of a token in a range, or the end of the range.

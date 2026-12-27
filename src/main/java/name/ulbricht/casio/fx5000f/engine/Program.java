@@ -99,7 +99,8 @@ final class Program {
     /// @return the reason of the stop
     /// @throws CalculationException if a statement fails
     Stop run(final Processor processor) throws CalculationException {
-        while (true) {
+        Stop stop = null;
+        while (stop == null) {
             final var current = this.parts.get(this.part);
             final var steps = current.program();
             this.display = current.display();
@@ -112,39 +113,61 @@ final class Program {
             if (!this.pending.isEmpty()) {
                 return Stop.PROMPT;
             }
-            this.outcome = start > this.statement && start == to ? processor.redisplay(this.statement)
-                    : processor.statement(steps, start, to);
-            if (start > this.statement) {
-                this.display = List.copyOf(steps.subList(this.statement + 1, start - 1));
-                this.message = true;
-            }
-            if (this.outcome.variable() != null) {
-                this.known.add(this.outcome.variable());
-            }
-            this.prepared = false;
-            if (to < steps.size()) {
-                final var separator = steps.get(to);
-                if (!isSeparator(separator)) {
-                    // DT and Cl need no separator after them
-                    this.statement = to;
-                    continue;
-                }
-                this.statement = to + 1;
-                if (separator != Token.COLON) {
-                    this.known.clear();
-                    this.section = this.statement;
-                }
-                if (separator != Token.CONTINUE) {
-                    return Stop.PAUSE;
-                }
-            } else if (this.part + 1 < this.parts.size() || this.cyclic) {
-                this.part = (this.part + 1) % this.parts.size();
-                this.statement = 0;
-                return Stop.PAUSE;
-            } else {
-                return Stop.END;
-            }
+            carryOut(processor, steps, start, to);
+            stop = advance(steps, to);
         }
+        return stop;
+    }
+
+    /// Carries out the current statement.
+    ///
+    /// @param start index of the first step after its message
+    private void carryOut(final Processor processor, final List<Step> steps, final int start, final int to)
+            throws CalculationException {
+        final var hasMessage = start > this.statement;
+        this.outcome = hasMessage && start == to ? processor.redisplay(this.statement)
+                : processor.statement(steps, start, to);
+        if (hasMessage) {
+            this.display = List.copyOf(steps.subList(this.statement + 1, start - 1));
+            this.message = true;
+        }
+        if (this.outcome.variable() != null) {
+            this.known.add(this.outcome.variable());
+        }
+        this.prepared = false;
+    }
+
+    /// Moves on to the next statement.
+    ///
+    /// @param end index after the last step of the current statement
+    /// @return the reason to stop before the next statement, or `null` to carry it out at once
+    private Stop advance(final List<Step> steps, final int end) {
+        if (end == steps.size()) {
+            return advancePart();
+        }
+        final var separator = steps.get(end);
+        if (!isSeparator(separator)) {
+            // DT and Cl need no separator after them
+            this.statement = end;
+            return null;
+        }
+        this.statement = end + 1;
+        if (separator != Token.COLON) {
+            this.known.clear();
+            this.section = this.statement;
+        }
+        return separator == Token.CONTINUE ? null : Stop.PAUSE;
+    }
+
+    /// Moves on to the next part of a built-in formula.
+    private Stop advancePart() {
+        final var last = this.part + 1 == this.parts.size();
+        if (last && !this.cyclic) {
+            return Stop.END;
+        }
+        this.part = last ? 0 : this.part + 1;
+        this.statement = 0;
+        return Stop.PAUSE;
     }
 
     /// Finds the variables to ask for before a statement.
@@ -156,14 +179,14 @@ final class Program {
             if (this.statement == 0) {
                 this.pending.addAll(current.inputs());
             }
-        } else {
-            final var excess = Evaluator.excessVariable(current.program(), this.section, to, MAX_VARIABLES);
-            if (excess >= 0) {
-                throw new CalculationException(ErrorType.MEMORY, excess);
-            }
-            Evaluator.variables(current.program(), from, to).stream()
-                    .filter(name -> !this.known.contains(name)).forEach(this.pending::add);
+            return;
         }
+        final var excess = Variables.excess(current.program(), this.section, to, MAX_VARIABLES);
+        if (excess >= 0) {
+            throw new CalculationException(ErrorType.MEMORY, excess);
+        }
+        Variables.read(current.program(), from, to).stream()
+                .filter(name -> !this.known.contains(name)).forEach(this.pending::add);
     }
 
     /// Returns the index of the separator that ends a statement, the index after the `DT` or `Cl` that

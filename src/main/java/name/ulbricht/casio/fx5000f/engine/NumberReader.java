@@ -9,9 +9,9 @@ import name.ulbricht.casio.fx5000f.math.DecimalMath;
 import name.ulbricht.casio.fx5000f.math.Precision;
 
 /// Reads a number from the input line: digits with at most one decimal point, of which the first 10
-/// significant ones count, optionally followed by
-/// `E` and an exponent of one or two digits with an optional sign, or a sexagesimal value of up to
-/// three parts, each ended by `°` (degrees, minutes, seconds).
+/// significant ones count, optionally followed by `E` and an exponent of one or two digits with an
+/// optional sign, or a sexagesimal value of up to three parts, each ended by `°` (degrees, minutes,
+/// seconds).
 final class NumberReader {
 
     /// Only 10 digits of a mantissa can be entered; further digits have no effect.
@@ -66,8 +66,7 @@ final class NumberReader {
     private BigDecimal mantissa() throws CalculationException {
         final var digits = new StringBuilder();
         var point = false;
-        while (peek() instanceof final Token token
-                && (token.kind() == Token.Kind.DIGIT || token == Token.POINT)) {
+        while (peek() instanceof final Token token && isMantissa(token)) {
             if (token == Token.POINT) {
                 if (point) {
                     throw new CalculationException(ErrorType.SYNTAX, this.position);
@@ -115,23 +114,22 @@ final class NumberReader {
 
     /// Reads the further parts of a sexagesimal value after its first part.
     private BigDecimal sexagesimal(final BigDecimal degrees) throws CalculationException {
+        this.position++;
         var value = degrees;
         var unit = BigDecimal.ONE;
-        for (var part = 1; part <= SEXAGESIMAL_PARTS; part++) {
-            if (part > 1) {
-                if (!(peek() instanceof final Token token
-                        && (token.kind() == Token.Kind.DIGIT || token == Token.POINT))) {
-                    break;
-                }
-                unit = unit.multiply(SIXTY);
-                value = value.add(mantissa().divide(unit, DecimalMath.WORK));
-            }
+        for (var part = 2; part <= SEXAGESIMAL_PARTS && isMantissa(peek()); part++) {
+            unit = unit.multiply(SIXTY);
+            value = value.add(mantissa().divide(unit, DecimalMath.WORK));
             if (peek() != Token.DMS) {
                 break;
             }
             this.position++;
         }
         return value;
+    }
+
+    private static boolean isMantissa(final Step step) {
+        return step instanceof final Token token && (token.kind() == Token.Kind.DIGIT || token == Token.POINT);
     }
 
     private Step peek() {

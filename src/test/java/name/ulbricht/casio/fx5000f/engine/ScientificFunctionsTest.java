@@ -79,10 +79,19 @@ class ScientificFunctionsTest extends CalculatorTestSupport {
         calculates("SHIFT cos 1 EXE", "0.");
         calculates("SHIFT cos (-) 1 EXE", "180.");
         calculates("SHIFT sin 1 EXE", "90.");
-        press("AC tan 90 EXE");
+    }
+
+    @Test
+    void tangentPoles() {
+        press("MODE 4 EXE tan 90 EXE");
         assertEquals(ErrorType.MATH, calculator().error());
         press("AC MODE 6 EXE AC tan 300 EXE");
         assertEquals(ErrorType.MATH, calculator().error());
+    }
+
+    @Test
+    void largestAngles() {
+        press("MODE 6 EXE");
         // limits: 9×10⁹ degrees, which is 10¹⁰ grads
         calculates("sin 9 EXP 9 EXE", "0.");
         calculates("sin 9.999999999 EXP 9 EXE", "-0.015707317");

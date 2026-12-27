@@ -16,6 +16,11 @@ import org.junit.jupiter.api.Test;
 /// letters with `ALPHA`.
 class UserFormulaTest extends CalculatorTestSupport {
 
+    /// An assignment with 16 variables, as many as the calculator can keep at a time.
+    private static final String SIXTEEN_VARIABLES = "ALPHA [X] SHIFT (-) "
+            + "ALPHA [A] + ALPHA [B] + ALPHA [C] + ALPHA [D] + ALPHA [E] + ALPHA [F] + ALPHA [G] + "
+            + "ALPHA [H] + ALPHA [I] + ALPHA [J] + ALPHA [K] + ALPHA [L] + ALPHA [M] + ALPHA [N] + ALPHA [O] ";
+
     @Test
     void lettersGreekLettersAndIndices() {
         input("ALPHA [A] ALPHA : [B] ALPHA ENG (-) ALPHA [V] ALPHA log 2 ALPHA [R] ALPHA √ [L]", "AbθV₂Rʟ");
@@ -152,21 +157,27 @@ class UserFormulaTest extends CalculatorTestSupport {
 
     @Test
     void sixteenVariables() {
-        final var sixteen = "ALPHA [A] + ALPHA [B] + ALPHA [C] + ALPHA [D] + ALPHA [E] + ALPHA [F] + ALPHA [G] + "
-                + "ALPHA [H] + ALPHA [I] + ALPHA [J] + ALPHA [K] + ALPHA [L] + ALPHA [M] + ALPHA [N] + ALPHA [O] ";
-        displays("ALPHA [X] SHIFT (-) " + sixteen + "EXE " + "1 EXE ".repeat(15), "X=A+B+C+D+E+F+", "X=", "15.");
-        press("AC ALPHA [X] SHIFT (-) " + sixteen + "+ ALPHA [P] EXE");
+        displays(SIXTEEN_VARIABLES + "EXE " + "1 EXE ".repeat(15), "X=A+B+C+D+E+F+", "X=", "15.");
+        press("AC " + SIXTEEN_VARIABLES + "+ ALPHA [P] EXE");
         assertEquals(ErrorType.MEMORY, calculator().error());
         press("◀");
         assertEquals(32, calculator().cursor());
-        // : keeps the variables, ◢ clears them
-        press("AC ALPHA [X] SHIFT (-) " + sixteen + ": ALPHA [P] EXE " + "EXE ".repeat(16));
+    }
+
+    @Test
+    void separatorsAndTheNumberOfVariables() {
+        // : keeps the variables, ◢ and ⌟ clear them
+        press("AC " + SIXTEEN_VARIABLES + ": ALPHA [P] EXE " + "EXE ".repeat(16));
         assertEquals(ErrorType.MEMORY, calculator().error());
-        press("AC ALPHA [X] SHIFT (-) " + sixteen + "SHIFT : ALPHA [P] EXE " + "EXE ".repeat(16));
+        press("AC " + SIXTEEN_VARIABLES + "SHIFT : ALPHA [P] EXE " + "EXE ".repeat(16));
         assertEquals("P?", calculator().label().strip());
-        press("AC ALPHA [X] SHIFT (-) " + sixteen + "SHIFT → ALPHA [P] EXE " + "EXE ".repeat(15));
+        press("AC " + SIXTEEN_VARIABLES + "SHIFT → ALPHA [P] EXE " + "EXE ".repeat(15));
         assertEquals("P?", calculator().label().strip());
-        press("MODE - ALPHA [X] SHIFT (-) " + sixteen + "+ ALPHA [P] EXE");
+    }
+
+    @Test
+    void sixteenVariablesInBaseN() {
+        press("MODE - " + SIXTEEN_VARIABLES + "+ ALPHA [P] EXE");
         assertEquals(ErrorType.MEMORY, calculator().error());
     }
 

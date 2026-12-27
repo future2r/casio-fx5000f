@@ -267,7 +267,7 @@ final class Worksheet {
     /// Moves the cursor, shifts the formula being carried out, or after a result shows the last input
     /// line again with the cursor at its end.
     void cursorLeft() {
-        if (this.state == State.INPUT || this.state == State.PROMPT && showsEntry()) {
+        if (cursorIsShown()) {
             line().left();
         } else if (this.state == State.PROMPT || builtIn()) {
             shiftFormula(-1);
@@ -279,13 +279,17 @@ final class Worksheet {
     /// Moves the cursor, shifts the formula being carried out, or after a result shows the last input
     /// line again with the cursor at its beginning.
     void cursorRight() {
-        if (this.state == State.INPUT || this.state == State.PROMPT && showsEntry()) {
+        if (cursorIsShown()) {
             line().right();
         } else if (this.state == State.PROMPT || builtIn()) {
             shiftFormula(1);
         } else {
             edit(0);
         }
+    }
+
+    private boolean cursorIsShown() {
+        return this.state == State.INPUT || this.state == State.PROMPT && showsEntry();
     }
 
     /// Shows the formula instead of the value being entered, or the value again.
@@ -343,19 +347,27 @@ final class Worksheet {
     /// Handles `EXE`: takes the entered value, carries out the last program again, or carries out the
     /// input line.
     void execute() {
-        if (this.state == State.PROMPT) {
-            accept();
-        } else if (this.state == State.RESULT) {
-            if (this.execution != null) {
-                start(this.execution.restarted());
+        switch (this.state) {
+            case PROMPT -> accept();
+            case RESULT -> {
+                if (this.execution != null) {
+                    start(this.execution.restarted());
+                }
             }
-        } else if (!this.writing && !this.input.isEmpty()) {
-            this.input.endInsert();
-            if (this.input.steps().getFirst() == Token.PROG) {
-                executeMemory();
-            } else {
-                start(new Execution(Program.of(List.copyOf(this.input.steps())), -1));
+            default -> {
+                if (!this.writing && !this.input.isEmpty()) {
+                    executeInput();
+                }
             }
+        }
+    }
+
+    private void executeInput() {
+        this.input.endInsert();
+        if (this.input.steps().getFirst() == Token.PROG) {
+            executeMemory();
+        } else {
+            start(new Execution(Program.of(List.copyOf(this.input.steps()))));
         }
     }
 
@@ -444,43 +456,57 @@ final class Worksheet {
             return;
         }
         if (this.writing) {
-            // in the WRT mode, FMLA enters the formula recalled before, like keys typed at the cursor
-            if (this.formulaNumber > 0 && !shifted) {
-                FormulaLibrary.formula(this.formulaNumber).parts().getFirst().display().forEach(this::enter);
+            if (!shifted) {
+                enterLastFormula();
             }
-            return;
-        }
-        if (this.state == State.PROMPT && !this.entry.isEmpty() && !shifted) {
+        } else if (this.state == State.INPUT) {
+            if (this.input.isEmpty()) {
+                recall(this.formulaNumber == 0 ? 1 : this.formulaNumber);
+            } else {
+                recall(this.input.steps(), Place.LINE);
+            }
+        } else if (this.state == State.PROMPT && !this.entry.isEmpty() && !shifted) {
             recall(this.entry.steps(), Place.ENTRY);
-            return;
+        } else if (builtIn() && this.state != State.ERROR) {
+            recallNeighbour(shifted ? -1 : 1);
         }
-        final var running = builtIn() && this.state != State.INPUT && this.state != State.ERROR;
-        if (running || (this.state == State.INPUT && this.input.isEmpty() && this.formulaNumber > 0)) {
-            final var step = running ? (shifted ? -1 : 1) : 0;
-            recall(Math.floorMod(this.formulaNumber - 1 + step, FormulaLibrary.SIZE) + 1);
-            return;
+    }
+
+    /// Enters the display of the formula recalled last, like keys typed at the cursor.
+    private void enterLastFormula() {
+        if (this.formulaNumber > 0) {
+            FormulaLibrary.formula(this.formulaNumber).parts().getFirst().display().forEach(this::enter);
         }
-        if (this.state == State.INPUT) {
-            recall(this.input.isEmpty() ? List.of(Token.DIGIT_1) : this.input.steps(), Place.LINE);
-        }
+    }
+
+    /// Recalls the formula before or after the running one; the first and the last one are neighbours.
+    private void recallNeighbour(final int step) {
+        recall(Math.floorMod(this.formulaNumber - 1 + step, FormulaLibrary.SIZE) + 1);
     }
 
     /// Recalls the built-in formula with an entered number.
     private void recall(final List<Step> digits, final Place from) {
-        var number = 0;
-        for (final var step : digits) {
-            if (!(step instanceof final Token token && token.kind() == Token.Kind.DIGIT)
-                    || number > FormulaLibrary.SIZE) {
-                number = -1;
-                break;
-            }
-            number = number * 10 + token.digit();
-        }
-        if (number >= 1 && number <= FormulaLibrary.SIZE) {
+        final var number = formulaNumber(digits);
+        if (number > 0) {
             recall(number);
         } else {
             fail(new CalculationException(ErrorType.SYNTAX, 0), from);
         }
+    }
+
+    /// Returns the number written by digits, or -1 if there are other steps or the number is too large.
+    private static int formulaNumber(final List<Step> digits) {
+        var number = 0;
+        for (final var step : digits) {
+            if (!(step instanceof final Token token && token.kind() == Token.Kind.DIGIT)) {
+                return -1;
+            }
+            number = number * 10 + token.digit();
+            if (number > FormulaLibrary.SIZE) {
+                return -1;
+            }
+        }
+        return number;
     }
 
     /// Recalls a built-in formula and starts it; the values entered for its variables before are cleared.
@@ -489,7 +515,7 @@ final class Worksheet {
         formula.parts().forEach(part -> this.processor.clearVariables(part.inputs()));
         this.formulaNumber = number;
         this.input.clear();
-        start(new Execution(Program.of(formula), -1));
+        start(new Execution(Program.of(formula)));
     }
 
     private void fail(final CalculationException e, final Place at) {
@@ -500,15 +526,27 @@ final class Worksheet {
         this.label = "";
     }
 
-    /// Shifts the decimal point of the displayed result by three places: to the right with `ENG`, to
-    /// the left with `←ENG`. The first press shows the engineering form.
-    void engineering(final boolean left) {
+    /// Shows the displayed result in engineering form; every further `ENG` shifts its decimal point by
+    /// three places to the right.
+    void engineering() {
+        showWithExponent(this.engineeringExponent == null ? naturalExponent() : this.engineeringExponent - 3);
+    }
+
+    /// Shifts the decimal point of the displayed result by three places to the left with `←ENG`, starting
+    /// from the engineering form.
+    void engineeringLeft() {
+        showWithExponent((this.engineeringExponent == null ? naturalExponent() : this.engineeringExponent) + 3);
+    }
+
+    private int naturalExponent() {
+        return Formatter.engineeringExponent(this.processor.displayed());
+    }
+
+    /// Shows the displayed result with an exponent of ten, if it fits.
+    private void showWithExponent(final int exponent) {
         if (this.state != State.RESULT) {
             return;
         }
-        final var exponent = this.engineeringExponent == null
-                ? Formatter.engineeringExponent(this.processor.displayed()) + (left ? 3 : 0)
-                : this.engineeringExponent + (left ? 3 : -3);
         final var display = Formatter.engineering(this.processor.displayed(), exponent);
         if (display != null) {
             this.engineeringExponent = exponent;

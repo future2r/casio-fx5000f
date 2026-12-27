@@ -41,7 +41,8 @@ final class Formatter {
         final var rounded = Precision.round(value, POSITIONS);
         final var magnitude = rounded.abs();
         if (magnitude.compareTo(EXPONENTIAL_FROM) >= 0 || magnitude.compareTo(EXPONENTIAL_BELOW) < 0) {
-            return exponential(rounded, POSITIONS, false);
+            final var exponent = Precision.exponent(rounded);
+            return exponential(rounded.movePointLeft(exponent).stripTrailingZeros(), exponent);
         }
         return new NumberDisplay(fitted(rounded), "");
     }
@@ -74,14 +75,12 @@ final class Formatter {
         if (value.signum() == 0) {
             return new NumberDisplay(text(BigDecimal.ZERO.setScale(digits - 1)), "00");
         }
-        return exponential(Precision.round(value, digits), digits, true);
+        final var rounded = Precision.round(value, digits);
+        final var exponent = Precision.exponent(rounded);
+        return exponential(rounded.movePointLeft(exponent).setScale(digits - 1, RoundingMode.HALF_UP), exponent);
     }
 
-    /// Formats a value with a mantissa of 1 to 10 and an exponent.
-    private static NumberDisplay exponential(final BigDecimal value, final int digits, final boolean zeros) {
-        final var exponent = Precision.exponent(value);
-        var mantissa = value.movePointLeft(exponent);
-        mantissa = zeros ? mantissa.setScale(digits - 1, RoundingMode.HALF_UP) : mantissa.stripTrailingZeros();
+    private static NumberDisplay exponential(final BigDecimal mantissa, final int exponent) {
         return new NumberDisplay(text(mantissa), exponent(exponent));
     }
 
@@ -105,7 +104,7 @@ final class Formatter {
                 || mantissa.abs().compareTo(SMALLEST_ENG_MANTISSA) < 0)) {
             return null;
         }
-        return new NumberDisplay(mantissa.signum() == 0 ? "0." : fitted(mantissa), exponent(exponent));
+        return new NumberDisplay(fitted(mantissa), exponent(exponent));
     }
 
     /// Formats a value in degrees as degrees, minutes and seconds with up to 8 digits; the seconds
@@ -118,10 +117,10 @@ final class Formatter {
             return null;
         }
         final var magnitude = value.abs();
-        var degrees = magnitude.setScale(0, RoundingMode.DOWN);
-        final var fractionMinutes = magnitude.subtract(degrees).multiply(SIXTY);
-        var minutes = fractionMinutes.setScale(0, RoundingMode.DOWN);
-        final var exactSeconds = fractionMinutes.subtract(minutes).multiply(SIXTY);
+        final var degrees = magnitude.setScale(0, RoundingMode.DOWN);
+        final var exactMinutes = magnitude.subtract(degrees).multiply(SIXTY);
+        final var minutes = exactMinutes.setScale(0, RoundingMode.DOWN);
+        final var exactSeconds = exactMinutes.subtract(minutes).multiply(SIXTY);
         final var sign = value.signum() < 0 ? "-" : "";
         final var separator = Token.DMS.text();
         final var withMinutes = integerDigits(degrees) + integerDigits(minutes);
@@ -133,7 +132,17 @@ final class Formatter {
             return new NumberDisplay(sign + degrees.toPlainString() + separator + minutes.toPlainString() + separator,
                     "");
         }
-        var seconds = exactSeconds.setScale(SEXAGESIMAL_DIGITS - withSeconds, RoundingMode.HALF_UP);
+        final var seconds = exactSeconds.setScale(SEXAGESIMAL_DIGITS - withSeconds, RoundingMode.HALF_UP);
+        return sexagesimal(sign, degrees, minutes, seconds);
+    }
+
+    /// Writes degrees, minutes and seconds, carrying 60 seconds that come from rounding over to the
+    /// minutes, and 60 minutes to the degrees.
+    private static NumberDisplay sexagesimal(final String sign, final BigDecimal wholeDegrees,
+            final BigDecimal wholeMinutes, final BigDecimal roundedSeconds) {
+        var degrees = wholeDegrees;
+        var minutes = wholeMinutes;
+        var seconds = roundedSeconds;
         if (seconds.compareTo(SIXTY) >= 0) {
             seconds = seconds.subtract(SIXTY);
             minutes = minutes.add(BigDecimal.ONE);
@@ -144,6 +153,7 @@ final class Formatter {
         }
         final var zero = degrees.signum() == 0 && minutes.signum() == 0 && seconds.signum() == 0;
         final var secondsText = seconds.signum() == 0 ? "0" : seconds.stripTrailingZeros().toPlainString();
+        final var separator = Token.DMS.text();
         return new NumberDisplay((zero ? "" : sign) + degrees.toPlainString() + separator
                 + minutes.toPlainString() + separator + secondsText, "");
     }
